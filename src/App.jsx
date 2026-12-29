@@ -23,6 +23,7 @@ import {
 import {
   ENVELOPE_SIZES,
   THEME_PRESETS,
+  THEME_CATEGORIES,
   PATTERN_OPTIONS,
   FONT_OPTIONS,
   IMAGE_FRAMES,
@@ -52,6 +53,7 @@ const TABS = [
 export default function App() {
   const [config, setConfig] = useState(DEFAULT_CONFIG);
   const [activeTab, setActiveTab] = useState('theme');
+  const [themeCategory, setThemeCategory] = useState('all');
   const [zoom, setZoom] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState('');
@@ -84,25 +86,35 @@ export default function App() {
     setConfig((prev) => ({ ...prev, ...patch }));
   };
 
+  const filteredThemes = useMemo(
+    () =>
+      themeCategory === 'all'
+        ? THEME_PRESETS
+        : THEME_PRESETS.filter((t) => t.category === themeCategory),
+    [themeCategory],
+  );
+
   const applyTheme = (theme) => {
     updateConfig({
       themeId: theme.id,
       bgColor: theme.bgColor,
+      bgGradient: theme.bgGradient || '',
       accentColor: theme.accentColor,
       textColor: theme.textColor,
       patternType: theme.patternType,
       patternOpacity: theme.patternOpacity,
+      ...(theme.fontId ? { fontId: theme.fontId } : {}),
+      ...(theme.bodyFontId ? { bodyFontId: theme.bodyFontId } : {}),
     });
   };
 
   const handleRandomTheme = () => {
     const others = THEME_PRESETS.filter((t) => t.id !== config.themeId);
     const chosen = others[Math.floor(Math.random() * others.length)];
-    const randomFont =
-      FONT_OPTIONS[Math.floor(Math.random() * FONT_OPTIONS.length)];
     applyTheme(chosen);
-    updateConfig({ fontId: randomFont.id });
-    showToast(`Tema diacak: ${chosen.name} + ${randomFont.name}`);
+    const fontName =
+      FONT_OPTIONS.find((f) => f.id === chosen.fontId)?.name || 'Default';
+    showToast(`Tema diacak: ${chosen.name} (${fontName})`);
   };
 
   const handleReset = () => {
@@ -467,9 +479,9 @@ export default function App() {
               <div className="space-y-6">
                 {/* Preset Tema */}
                 <section>
-                  <div className="mb-2.5 flex items-center justify-between">
+                  <div className="mb-2 flex items-center justify-between">
                     <h2 className="text-sm font-bold text-slate-900">
-                      Preset Tema Lebaran
+                      Preset Tema ({filteredThemes.length})
                     </h2>
                     <button
                       type="button"
@@ -480,51 +492,90 @@ export default function App() {
                       Acak
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {THEME_PRESETS.map((theme) => {
+
+                  {/* Filter Kategori Pills */}
+                  <div className="custom-scroll mb-3 flex gap-1.5 overflow-x-auto pb-1">
+                    {THEME_CATEGORIES.map((cat) => {
+                      const isActive = themeCategory === cat.id;
+                      const count =
+                        cat.id === 'all'
+                          ? THEME_PRESETS.length
+                          : THEME_PRESETS.filter((t) => t.category === cat.id)
+                              .length;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setThemeCategory(cat.id)}
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                            isActive
+                              ? 'bg-brand-700 text-white shadow-sm'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}
+                        >
+                          {cat.label}{' '}
+                          <span
+                            className={
+                              isActive ? 'opacity-80' : 'text-slate-400'
+                            }
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Grid 3 Kolom Kartu Tema */}
+                  <div className="grid grid-cols-3 gap-2">
+                    {filteredThemes.map((theme) => {
                       const active = config.themeId === theme.id;
                       return (
                         <button
                           key={theme.id}
                           type="button"
                           onClick={() => applyTheme(theme)}
-                          className={`group flex flex-col overflow-hidden rounded-xl border text-left transition ${
+                          title={`${theme.name} — ${theme.description}`}
+                          className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition ${
                             active
-                              ? 'border-brand-600 ring-2 ring-brand-600/20'
+                              ? 'border-brand-600 ring-2 ring-brand-600/25'
                               : 'border-slate-200 hover:border-slate-300'
                           }`}
                         >
                           <div
-                            className="relative flex h-12 w-full items-center justify-center px-2"
-                            style={{ backgroundColor: theme.bgColor }}
+                            className="relative flex h-11 w-full items-center justify-center p-1.5"
+                            style={{
+                              backgroundColor: theme.bgColor,
+                              backgroundImage: theme.bgGradient,
+                            }}
                           >
                             <div
-                              className="h-7 w-full rounded border"
+                              className="flex h-full w-full items-center justify-center gap-1 rounded-[4px] border"
                               style={{
                                 borderColor: theme.accentColor,
                                 color: theme.textColor,
                               }}
                             >
-                              <div className="flex h-full items-center justify-center gap-1.5">
-                                <span
-                                  className="h-2.5 w-2.5 rounded-full"
-                                  style={{ backgroundColor: theme.accentColor }}
-                                />
-                                <span
-                                  className="text-[10px] font-semibold"
-                                  style={{ color: theme.textColor }}
-                                >
-                                  Aa
-                                </span>
-                              </div>
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{ backgroundColor: theme.accentColor }}
+                              />
+                              <span
+                                className="text-[10px] font-bold leading-none"
+                                style={{ color: theme.textColor }}
+                              >
+                                Aa
+                              </span>
                             </div>
+                            {active && (
+                              <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand-700 text-white shadow">
+                                <Check className="h-2.5 w-2.5" />
+                              </span>
+                            )}
                           </div>
-                          <div className="bg-white px-2.5 py-2">
-                            <p className="text-xs font-bold text-slate-800">
+                          <div className="bg-white px-1.5 py-1.5">
+                            <p className="truncate text-[10px] font-bold leading-tight text-slate-800">
                               {theme.name}
-                            </p>
-                            <p className="truncate text-[10px] text-slate-500">
-                              {theme.description}
                             </p>
                           </div>
                         </button>
@@ -558,6 +609,7 @@ export default function App() {
                             onChange={(e) =>
                               updateConfig({
                                 [key]: e.target.value,
+                                ...(key === 'bgColor' ? { bgGradient: '' } : {}),
                                 themeId: 'custom',
                               })
                             }

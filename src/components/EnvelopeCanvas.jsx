@@ -129,6 +129,10 @@ export function EnvelopeFrontPanel({
       className={`relative h-full w-full overflow-hidden select-none ${className}`}
       style={{
         backgroundColor: isInsideFullEnvelope ? 'transparent' : config.bgColor,
+        backgroundImage:
+          isInsideFullEnvelope || !config.bgGradient
+            ? undefined
+            : config.bgGradient,
         color: config.textColor,
         fontSize: `${baseUnit * 0.23}px`,
         ...style,
@@ -535,6 +539,8 @@ export function EnvelopeDieline({
           height: `${FT}px`,
           clipPath: `polygon(${taperTop}px 0, ${W - taperTop}px 0, ${W}px ${FT}px, 0 ${FT}px)`,
           backgroundColor: isFullEnvelope ? 'transparent' : config.bgColor,
+          backgroundImage:
+            isFullEnvelope || !config.bgGradient ? undefined : config.bgGradient,
         }}
       >
         {isFullEnvelope && (config.overlayOpacity ?? 0) > 0 && (
@@ -600,6 +606,8 @@ export function EnvelopeDieline({
           width: `${W}px`,
           height: `${H}px`,
           backgroundColor: isFullEnvelope ? 'transparent' : config.bgColor,
+          backgroundImage:
+            isFullEnvelope || !config.bgGradient ? undefined : config.bgGradient,
         }}
       >
         {isFullEnvelope && (config.overlayOpacity ?? 0) > 0 && (
