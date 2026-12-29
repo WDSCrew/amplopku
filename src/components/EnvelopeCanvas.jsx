@@ -17,6 +17,55 @@ function getFontFamily(fontId) {
 }
 
 /**
+ * Menghitung posisi & ukuran <img> secara eksplisit agar perilaku cover + zoom + pan
+ * identik 100% di browser live preview, html2canvas PNG, dan jsPDF.
+ */
+function getCoverImageStyle(config, containerW, containerH) {
+  const aspect = config.imageAspect > 0 ? config.imageAspect : 1;
+  const boxAspect = containerH > 0 ? containerW / containerH : 1;
+  const scale = (config.imageZoom ?? 100) / 100;
+
+  let baseW;
+  let baseH;
+  if (aspect > boxAspect) {
+    // Gambar lebih lebar dari container -> samakan tinggi, lebar meluber proporsional
+    baseH = containerH;
+    baseW = containerH * aspect;
+  } else {
+    // Gambar lebih tinggi dari container -> samakan lebar, tinggi meluber proporsional
+    baseW = containerW;
+    baseH = containerW / aspect;
+  }
+
+  const drawW = baseW * scale;
+  const drawH = baseH * scale;
+
+  // Geser relatif terhadap dimensi container agar posisi identik di semua resolusi render
+  const offsetX = ((config.imagePanX ?? 0) / 100) * (containerW * 0.5);
+  const offsetY = ((config.imagePanY ?? 0) / 100) * (containerH * 0.5);
+
+  return {
+    position: 'absolute',
+    width: `${drawW}px`,
+    height: `${drawH}px`,
+    left: `${(containerW - drawW) / 2 + offsetX}px`,
+    top: `${(containerH - drawH) / 2 + offsetY}px`,
+    opacity: config.imageOpacity ?? 1,
+    maxWidth: 'none',
+    maxHeight: 'none',
+  };
+}
+
+/**
+ * Warna overlay untuk menjaga keterbacaan teks di atas gambar full.
+ */
+function getOverlayColor(config) {
+  if (config.overlayTone === 'light') return '#ffffff';
+  if (config.overlayTone === 'theme') return config.bgColor;
+  return '#000000';
+}
+
+/**
  * Panel depan amplop (dipakai di tampilan terlipat maupun di dalam dieline).
  * Seluruh ukuran dihitung proporsional terhadap dimensi panel.
  */
@@ -26,6 +75,9 @@ export function EnvelopeFrontPanel({
   patternKey = 'front',
   className = '',
   style = {},
+  isInsideFullEnvelope = false,
+  panelW,
+  panelH,
 }) {
   const isLandscape = size.orientation === 'landscape';
   const titleFont = getFontFamily(config.fontId);
@@ -41,6 +93,11 @@ export function EnvelopeFrontPanel({
         : 'rounded-none';
 
   const hasImage = Boolean(config.imageSrc);
+  const isLogoMode = hasImage && (config.imageMode || 'logo') === 'logo';
+  const isFullFront = hasImage && config.imageMode === 'full-front';
+  const isFullEnvelope = hasImage && config.imageMode === 'full-envelope';
+  const isAnyFull = isFullFront || isFullEnvelope;
+
   const hasFrom = Boolean(config.fromText?.trim());
   const hasTo = Boolean(config.toText?.trim());
 
@@ -54,24 +111,61 @@ export function EnvelopeFrontPanel({
   const arabicSizeEm = 0.95 * fontScaleFactor;
   const labelSizeEm = 0.48 * config.bodyScale * fontScaleFactor;
 
+  const useTextShadow = isAnyFull && config.textShadow !== false;
+  const textShadowValue = useTextShadow
+    ? config.overlayTone === 'light'
+      ? '0 1px 6px rgba(255,255,255,0.85)'
+      : '0 2px 10px rgba(0,0,0,0.65), 0 1px 3px rgba(0,0,0,0.5)'
+    : 'none';
+
+  // Untuk mode full-front, hitung cover geometry secara presisi
+  const fullFrontImgStyle =
+    isFullFront && panelW && panelH
+      ? getCoverImageStyle(config, panelW, panelH)
+      : null;
+
   return (
     <div
       className={`relative h-full w-full overflow-hidden select-none ${className}`}
       style={{
-        backgroundColor: config.bgColor,
+        backgroundColor: isInsideFullEnvelope ? 'transparent' : config.bgColor,
         color: config.textColor,
         fontSize: `${baseUnit * 0.23}px`,
         ...style,
       }}
     >
-      {/* Subtle radial glow for depth */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 25%, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.08) 100%)',
-        }}
-      />
+      {/* Full-Front Background Image */}
+      {isFullFront && fullFrontImgStyle && (
+        <img
+          src={config.imageSrc}
+          alt="Background depan kustom"
+          className="pointer-events-none select-none"
+          style={fullFrontImgStyle}
+          draggable={false}
+        />
+      )}
+
+      {/* Contrast overlay untuk mode full (depan maupun full amplop) */}
+      {isAnyFull && (config.overlayOpacity ?? 0) > 0 && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundColor: getOverlayColor(config),
+            opacity: config.overlayOpacity,
+          }}
+        />
+      )}
+
+      {/* Subtle radial glow for depth (hanya bila bukan full background transparan) */}
+      {!isAnyFull && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 25%, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.08) 100%)',
+          }}
+        />
+      )}
 
       {/* Islamic geometric background pattern */}
       {config.showPattern && (
@@ -79,7 +173,7 @@ export function EnvelopeFrontPanel({
           patternId={patternKey}
           type={config.patternType}
           color={config.accentColor}
-          opacity={config.patternOpacity}
+          opacity={isAnyFull ? config.patternOpacity * 0.65 : config.patternOpacity}
         />
       )}
 
@@ -117,8 +211,8 @@ export function EnvelopeFrontPanel({
         className="pointer-events-none absolute bottom-[4.8%] right-[4.8%] h-[11%] w-[11%] -scale-x-100 -scale-y-100"
       />
 
-      {/* Custom Uploaded Image / Logo */}
-      {hasImage && (
+      {/* Custom Uploaded Logo / Framed Image */}
+      {isLogoMode && (
         <div
           className="pointer-events-none absolute z-10 flex items-center justify-center"
           style={{
@@ -161,12 +255,16 @@ export function EnvelopeFrontPanel({
         className={`relative z-20 flex h-full w-full flex-col items-center justify-between text-center ${
           isLandscape ? 'px-[10%] py-[7.5%]' : 'px-[10%] py-[11%]'
         }`}
+        style={{ textShadow: textShadowValue }}
       >
         {/* Top Greeting */}
         <div
           className="flex flex-col items-center"
           style={{
-            marginTop: hasImage && !isLandscape ? `${Math.max(14, config.imageSize * 0.72)}%` : '2%',
+            marginTop:
+              isLogoMode && !isLandscape
+                ? `${Math.max(14, config.imageSize * 0.72)}%`
+                : '2%',
           }}
         >
           {config.showArabic && config.arabicGreeting && (
@@ -176,7 +274,9 @@ export function EnvelopeFrontPanel({
                 fontFamily: 'Amiri, Georgia, serif',
                 fontSize: `${arabicSizeEm}em`,
                 color: config.accentColor,
-                textShadow: '0 1px 2px rgba(0,0,0,0.12)',
+                textShadow: useTextShadow
+                  ? textShadowValue
+                  : '0 1px 2px rgba(0,0,0,0.12)',
               }}
             >
               {config.arabicGreeting}
@@ -232,7 +332,7 @@ export function EnvelopeFrontPanel({
                   className="inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-[0.18em]"
                   style={{
                     border: `0.8px solid ${config.accentColor}88`,
-                    backgroundColor: 'rgba(0,0,0,0.08)',
+                    backgroundColor: 'rgba(0,0,0,0.16)',
                     fontFamily: bodyFont,
                     fontSize: `${labelSizeEm}em`,
                   }}
@@ -271,6 +371,7 @@ export function EnvelopeFrontPanel({
 export function FoldedEnvelopePreview({ config, size, scalePxPerCm = 34 }) {
   const widthPx = size.widthCm * scalePxPerCm;
   const heightPx = size.heightCm * scalePxPerCm;
+  const isFullEnvelope = Boolean(config.imageSrc) && config.imageMode === 'full-envelope';
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -279,9 +380,26 @@ export function FoldedEnvelopePreview({ config, size, scalePxPerCm = 34 }) {
         style={{
           width: `${widthPx}px`,
           height: `${heightPx}px`,
+          backgroundColor: config.bgColor,
         }}
       >
-        <EnvelopeFrontPanel config={config} size={size} patternKey="folded-preview" />
+        {isFullEnvelope && (
+          <img
+            src={config.imageSrc}
+            alt="Background amplop penuh"
+            className="pointer-events-none select-none"
+            style={getCoverImageStyle(config, widthPx, heightPx)}
+            draggable={false}
+          />
+        )}
+        <EnvelopeFrontPanel
+          config={config}
+          size={size}
+          patternKey="folded-preview"
+          isInsideFullEnvelope={isFullEnvelope}
+          panelW={widthPx}
+          panelH={heightPx}
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500">
@@ -345,6 +463,41 @@ export function EnvelopeDieline({
   const cutColor = '#334155';
   const foldColor = '#d97706';
 
+  const isFullEnvelope =
+    Boolean(config.imageSrc) && config.imageMode === 'full-envelope';
+
+  // Path SVG garis potong luar (dipakai bersama untuk clip-path full background & stroke overlay)
+  const outerPoints = [
+    [frontX + taperTop, flapTopY],
+    [frontX + W - taperTop, flapTopY],
+    [backX, bodyY],
+    [sideFlapX, bodyY],
+    [sideFlapX + FS, bodyY + taperSide],
+    [sideFlapX + FS, flapBottomY - taperSide],
+    [sideFlapX, flapBottomY],
+    [backX, flapBottomY],
+    [frontX + W - taperBottom, flapBottomY + FB],
+    [frontX + taperBottom, flapBottomY + FB],
+    [frontX, flapBottomY],
+    [frontX, bodyY],
+  ];
+
+  const outerPathD =
+    outerPoints
+      .map(([x, y], idx) => `${idx === 0 ? 'M' : 'L'} ${x} ${y}`)
+      .join(' ') + ' Z';
+
+  // Area full-bleed background (mencakup seluruh bagian berwarna: flap atas + panel depan + panel belakang)
+  const fullBgClipPolygon = [
+    `${frontX + taperTop}px ${flapTopY}px`,
+    `${frontX + W - taperTop}px ${flapTopY}px`,
+    `${backX}px ${bodyY}px`,
+    `${sideFlapX}px ${bodyY}px`,
+    `${sideFlapX}px ${flapBottomY}px`,
+    `${frontX}px ${flapBottomY}px`,
+    `${frontX}px ${bodyY}px`,
+  ].join(', ');
+
   return (
     <div
       className={`relative box-border select-none ${forExport ? 'bg-white' : 'bg-white shadow-canvas ring-1 ring-slate-200/80'}`}
@@ -353,6 +506,25 @@ export function EnvelopeDieline({
         height: `${totalH}px`,
       }}
     >
+      {/* 0. FULL ENVELOPE BACKGROUND IMAGE (menutupi depan + belakang + flap atas tanpa meluber) */}
+      {isFullEnvelope && (
+        <div
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          style={{
+            clipPath: `polygon(${fullBgClipPolygon})`,
+            backgroundColor: config.bgColor,
+          }}
+        >
+          <img
+            src={config.imageSrc}
+            alt="Background amplop penuh"
+            className="pointer-events-none select-none"
+            style={getCoverImageStyle(config, totalW, totalH)}
+            draggable={false}
+          />
+        </div>
+      )}
+
       {/* 1. FLAP PENUTUP ATAS (di atas Panel Depan, trapesium) */}
       <div
         className="absolute overflow-hidden"
@@ -362,15 +534,28 @@ export function EnvelopeDieline({
           width: `${W}px`,
           height: `${FT}px`,
           clipPath: `polygon(${taperTop}px 0, ${W - taperTop}px 0, ${W}px ${FT}px, 0 ${FT}px)`,
-          backgroundColor: config.bgColor,
+          backgroundColor: isFullEnvelope ? 'transparent' : config.bgColor,
         }}
       >
+        {isFullEnvelope && (config.overlayOpacity ?? 0) > 0 && (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundColor: getOverlayColor(config),
+              opacity: config.overlayOpacity,
+            }}
+          />
+        )}
         {config.showPattern && (
           <IslamicPatternSVG
             patternId={`${uniqueId}-flap`}
             type={config.patternType}
             color={config.accentColor}
-            opacity={config.patternOpacity * 0.85}
+            opacity={
+              isFullEnvelope
+                ? config.patternOpacity * 0.55
+                : config.patternOpacity * 0.85
+            }
           />
         )}
         <div
@@ -400,6 +585,9 @@ export function EnvelopeDieline({
           config={config}
           size={size}
           patternKey={`${uniqueId}-front`}
+          isInsideFullEnvelope={isFullEnvelope}
+          panelW={W}
+          panelH={H}
         />
       </div>
 
@@ -411,15 +599,28 @@ export function EnvelopeDieline({
           top: `${bodyY}px`,
           width: `${W}px`,
           height: `${H}px`,
-          backgroundColor: config.bgColor,
+          backgroundColor: isFullEnvelope ? 'transparent' : config.bgColor,
         }}
       >
+        {isFullEnvelope && (config.overlayOpacity ?? 0) > 0 && (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundColor: getOverlayColor(config),
+              opacity: config.overlayOpacity,
+            }}
+          />
+        )}
         {config.showPattern && (
           <IslamicPatternSVG
             patternId={`${uniqueId}-back`}
             type={config.patternType}
             color={config.accentColor}
-            opacity={config.patternOpacity * 0.75}
+            opacity={
+              isFullEnvelope
+                ? config.patternOpacity * 0.55
+                : config.patternOpacity * 0.75
+            }
           />
         )}
         <div
@@ -429,7 +630,15 @@ export function EnvelopeDieline({
           }}
         />
         {/* Watermark kecil di sisi belakang (tegak karena pola terbuka kanan-kiri) */}
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2">
+        <div
+          className="relative z-10 flex h-full w-full flex-col items-center justify-center gap-1 p-2"
+          style={{
+            textShadow:
+              isFullEnvelope && config.textShadow !== false
+                ? '0 1px 6px rgba(0,0,0,0.6)'
+                : 'none',
+          }}
+        >
           {config.showArabic && (
             <span
               className="opacity-70"
@@ -496,10 +705,10 @@ export function EnvelopeDieline({
         </span>
       </div>
 
-      {/* 6. OVERLAY GARIS POTONG (SOLID) & GARIS LIPAT (DASHED) */}
+      {/* 6. OVERLAY GARIS POTONG (SOLID) & GARIS LIPAT (DASHED) — selalu di lapisan paling atas */}
       {showGuides && (
         <svg
-          className="pointer-events-none absolute inset-0 h-full w-full"
+          className="pointer-events-none absolute inset-0 z-30 h-full w-full"
           width={totalW}
           height={totalH}
           viewBox={`0 0 ${totalW} ${totalH}`}
@@ -507,24 +716,10 @@ export function EnvelopeDieline({
         >
           {/* Garis Potong Luar (Solid) */}
           <path
-            d={[
-              `M ${frontX + taperTop} ${flapTopY}`,
-              `L ${frontX + W - taperTop} ${flapTopY}`,
-              `L ${backX} ${bodyY}`,
-              `L ${sideFlapX} ${bodyY}`,
-              `L ${sideFlapX + FS} ${bodyY + taperSide}`,
-              `L ${sideFlapX + FS} ${flapBottomY - taperSide}`,
-              `L ${sideFlapX} ${flapBottomY}`,
-              `L ${backX} ${flapBottomY}`,
-              `L ${frontX + W - taperBottom} ${flapBottomY + FB}`,
-              `L ${frontX + taperBottom} ${flapBottomY + FB}`,
-              `L ${frontX} ${flapBottomY}`,
-              `L ${frontX} ${bodyY}`,
-              'Z',
-            ].join(' ')}
+            d={outerPathD}
             fill="none"
             stroke={cutColor}
-            strokeWidth="1.25"
+            strokeWidth="1.35"
             strokeLinejoin="round"
           />
 
@@ -535,8 +730,8 @@ export function EnvelopeDieline({
             y1={bodyY}
             x2={backX}
             y2={bodyY}
-            stroke={foldColor}
-            strokeWidth="1.1"
+            stroke={isFullEnvelope ? '#f59e0b' : foldColor}
+            strokeWidth="1.2"
             strokeDasharray="5 3"
           />
           {/* Lipatan Tengah (Antara Panel Depan & Panel Belakang) */}
@@ -545,8 +740,8 @@ export function EnvelopeDieline({
             y1={bodyY}
             x2={backX}
             y2={flapBottomY}
-            stroke={foldColor}
-            strokeWidth="1.1"
+            stroke={isFullEnvelope ? '#f59e0b' : foldColor}
+            strokeWidth="1.2"
             strokeDasharray="5 3"
           />
           {/* Lipatan Area Lem Samping */}
@@ -555,8 +750,8 @@ export function EnvelopeDieline({
             y1={bodyY}
             x2={sideFlapX}
             y2={flapBottomY}
-            stroke={foldColor}
-            strokeWidth="1.1"
+            stroke={isFullEnvelope ? '#f59e0b' : foldColor}
+            strokeWidth="1.2"
             strokeDasharray="5 3"
           />
           {/* Lipatan Area Lem Bawah */}
@@ -565,8 +760,8 @@ export function EnvelopeDieline({
             y1={flapBottomY}
             x2={backX}
             y2={flapBottomY}
-            stroke={foldColor}
-            strokeWidth="1.1"
+            stroke={isFullEnvelope ? '#f59e0b' : foldColor}
+            strokeWidth="1.2"
             strokeDasharray="5 3"
           />
 

@@ -26,6 +26,8 @@ import {
   PATTERN_OPTIONS,
   FONT_OPTIONS,
   IMAGE_FRAMES,
+  IMAGE_MODES,
+  OVERLAY_TONES,
   PDF_LAYOUT_OPTIONS,
   DEFAULT_CONFIG,
   getDielineMetrics,
@@ -123,14 +125,55 @@ export default function App() {
     }
     const reader = new FileReader();
     reader.onload = (e) => {
-      updateConfig({ imageSrc: e.target.result });
-      showToast('Gambar berhasil ditambahkan');
+      const dataUrl = e.target.result;
+      const img = new window.Image();
+      img.onload = () => {
+        const aspect =
+          img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1;
+        updateConfig({
+          imageSrc: dataUrl,
+          imageAspect: aspect,
+          imageZoom: 100,
+          imagePanX: 0,
+          imagePanY: 0,
+        });
+        showToast('Gambar berhasil ditambahkan');
+      };
+      img.onerror = () => {
+        updateConfig({
+          imageSrc: dataUrl,
+          imageAspect: 1,
+          imageZoom: 100,
+          imagePanX: 0,
+          imagePanY: 0,
+        });
+        showToast('Gambar berhasil ditambahkan');
+      };
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   };
 
+  const handleResetImagePosition = () => {
+    updateConfig({
+      imageZoom: 100,
+      imagePanX: 0,
+      imagePanY: 0,
+      imagePosX: 50,
+      imagePosY: 23,
+      imageSize: 28,
+    });
+    showToast('Posisi & zoom gambar dikembalikan ke tengah');
+  };
+
   const handleRemoveImage = () => {
-    updateConfig({ imageSrc: '' });
+    updateConfig({
+      imageSrc: '',
+      imageMode: 'logo',
+      imageZoom: 100,
+      imagePanX: 0,
+      imagePanY: 0,
+    });
     if (fileInputRef.current) fileInputRef.current.value = '';
     showToast('Gambar dihapus');
   };
@@ -648,110 +691,331 @@ export default function App() {
                           <p className="text-xs font-semibold text-slate-700">
                             Gambar terpasang
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="text-[11px] font-semibold text-brand-700 hover:underline"
-                          >
-                            Ganti gambar
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="text-[11px] font-semibold text-brand-700 hover:underline"
+                            >
+                              Ganti gambar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleResetImagePosition}
+                              className="text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:underline"
+                            >
+                              Reset Posisi
+                            </button>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Bentuk Bingkai */}
+                      {/* Mode Penempatan Gambar */}
                       <div>
                         <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">
-                          Bentuk Bingkai
+                          Mode Penempatan
                         </span>
                         <div className="grid grid-cols-3 gap-1.5">
-                          {IMAGE_FRAMES.map((frame) => (
+                          {IMAGE_MODES.map((mode) => (
                             <button
-                              key={frame.id}
+                              key={mode.id}
                               type="button"
                               onClick={() =>
-                                updateConfig({ imageFrame: frame.id })
+                                updateConfig({ imageMode: mode.id })
                               }
-                              className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
-                                config.imageFrame === frame.id
+                              className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                                (config.imageMode || 'logo') === mode.id
                                   ? 'border-brand-600 bg-brand-50 text-brand-800'
                                   : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                               }`}
                             >
-                              {frame.name}
+                              {mode.name}
                             </button>
                           ))}
                         </div>
                       </div>
 
-                      {/* Ukuran Gambar */}
-                      <div>
-                        <div className="mb-1 flex justify-between text-[11px]">
-                          <span className="font-semibold text-slate-600">
-                            Ukuran
-                          </span>
-                          <span className="font-mono text-brand-700">
-                            {config.imageSize}%
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min="14"
-                          max="60"
-                          value={config.imageSize}
-                          onChange={(e) =>
-                            updateConfig({ imageSize: Number(e.target.value) })
-                          }
-                          className="studio-range w-full"
-                        />
-                      </div>
+                      {/* KONTROL MODE LOGO / BINGKAI */}
+                      {(config.imageMode || 'logo') === 'logo' ? (
+                        <>
+                          {/* Bentuk Bingkai */}
+                          <div>
+                            <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">
+                              Bentuk Bingkai
+                            </span>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {IMAGE_FRAMES.map((frame) => (
+                                <button
+                                  key={frame.id}
+                                  type="button"
+                                  onClick={() =>
+                                    updateConfig({ imageFrame: frame.id })
+                                  }
+                                  className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+                                    config.imageFrame === frame.id
+                                      ? 'border-brand-600 bg-brand-50 text-brand-800'
+                                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  {frame.name}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
 
-                      {/* Posisi X & Y */}
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <div className="mb-1 flex justify-between text-[11px]">
-                            <span className="font-semibold text-slate-600">
-                              Posisi Kiri-Kanan
-                            </span>
-                            <span className="font-mono text-brand-700">
-                              {config.imagePosX}%
-                            </span>
+                          {/* Ukuran Gambar */}
+                          <div>
+                            <div className="mb-1 flex justify-between text-[11px]">
+                              <span className="font-semibold text-slate-600">
+                                Ukuran
+                              </span>
+                              <span className="font-mono text-brand-700">
+                                {config.imageSize}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="14"
+                              max="60"
+                              value={config.imageSize}
+                              onChange={(e) =>
+                                updateConfig({
+                                  imageSize: Number(e.target.value),
+                                })
+                              }
+                              className="studio-range w-full"
+                            />
                           </div>
-                          <input
-                            type="range"
-                            min="15"
-                            max="85"
-                            value={config.imagePosX}
-                            onChange={(e) =>
-                              updateConfig({
-                                imagePosX: Number(e.target.value),
-                              })
-                            }
-                            className="studio-range w-full"
-                          />
-                        </div>
-                        <div>
-                          <div className="mb-1 flex justify-between text-[11px]">
-                            <span className="font-semibold text-slate-600">
-                              Posisi Atas-Bawah
-                            </span>
-                            <span className="font-mono text-brand-700">
-                              {config.imagePosY}%
-                            </span>
+
+                          {/* Posisi X & Y */}
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <div className="mb-1 flex justify-between text-[11px]">
+                                <span className="font-semibold text-slate-600">
+                                  Posisi Kiri-Kanan
+                                </span>
+                                <span className="font-mono text-brand-700">
+                                  {config.imagePosX}%
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min="15"
+                                max="85"
+                                value={config.imagePosX}
+                                onChange={(e) =>
+                                  updateConfig({
+                                    imagePosX: Number(e.target.value),
+                                  })
+                                }
+                                className="studio-range w-full"
+                              />
+                            </div>
+                            <div>
+                              <div className="mb-1 flex justify-between text-[11px]">
+                                <span className="font-semibold text-slate-600">
+                                  Posisi Atas-Bawah
+                                </span>
+                                <span className="font-mono text-brand-700">
+                                  {config.imagePosY}%
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min="12"
+                                max="82"
+                                value={config.imagePosY}
+                                onChange={(e) =>
+                                  updateConfig({
+                                    imagePosY: Number(e.target.value),
+                                  })
+                                }
+                                className="studio-range w-full"
+                              />
+                            </div>
                           </div>
-                          <input
-                            type="range"
-                            min="12"
-                            max="82"
-                            value={config.imagePosY}
-                            onChange={(e) =>
-                              updateConfig({
-                                imagePosY: Number(e.target.value),
-                              })
-                            }
-                            className="studio-range w-full"
-                          />
+                        </>
+                      ) : (
+                        /* KONTROL MODE FULL DEPAN / FULL AMPLOP */
+                        <div className="space-y-3 rounded-lg border border-brand-100 bg-brand-50/40 p-2.5">
+                          <p className="text-[10px] leading-relaxed text-slate-600">
+                            {config.imageMode === 'full-envelope'
+                              ? 'Gambar membentang penuh menutupi sisi depan, belakang, dan flap atas tanpa meluber keluar garis potong.'
+                              : 'Gambar memenuhi seluruh sisi depan amplop saja (panel belakang & flap tetap memakai warna tema).'}
+                          </p>
+
+                          {/* Zoom / Skala */}
+                          <div>
+                            <div className="mb-1 flex justify-between text-[11px]">
+                              <span className="font-semibold text-slate-700">
+                                Zoom / Skala
+                              </span>
+                              <span className="font-mono font-semibold text-brand-700">
+                                {config.imageZoom ?? 100}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="50"
+                              max="300"
+                              step="5"
+                              value={config.imageZoom ?? 100}
+                              onChange={(e) =>
+                                updateConfig({
+                                  imageZoom: Number(e.target.value),
+                                })
+                              }
+                              className="studio-range w-full"
+                            />
+                          </div>
+
+                          {/* Pan X & Y */}
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <div className="mb-1 flex justify-between text-[11px]">
+                                <span className="font-semibold text-slate-700">
+                                  Geser Kiri-Kanan
+                                </span>
+                                <span className="font-mono text-brand-700">
+                                  {config.imagePanX ?? 0}%
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min="-100"
+                                max="100"
+                                value={config.imagePanX ?? 0}
+                                onChange={(e) =>
+                                  updateConfig({
+                                    imagePanX: Number(e.target.value),
+                                  })
+                                }
+                                className="studio-range w-full"
+                              />
+                            </div>
+                            <div>
+                              <div className="mb-1 flex justify-between text-[11px]">
+                                <span className="font-semibold text-slate-700">
+                                  Geser Atas-Bawah
+                                </span>
+                                <span className="font-mono text-brand-700">
+                                  {config.imagePanY ?? 0}%
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min="-100"
+                                max="100"
+                                value={config.imagePanY ?? 0}
+                                onChange={(e) =>
+                                  updateConfig({
+                                    imagePanY: Number(e.target.value),
+                                  })
+                                }
+                                className="studio-range w-full"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Opasitas Gambar */}
+                          <div>
+                            <div className="mb-1 flex justify-between text-[11px]">
+                              <span className="font-semibold text-slate-700">
+                                Opasitas Gambar
+                              </span>
+                              <span className="font-mono text-brand-700">
+                                {Math.round((config.imageOpacity ?? 1) * 100)}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0.1"
+                              max="1"
+                              step="0.05"
+                              value={config.imageOpacity ?? 1}
+                              onChange={(e) =>
+                                updateConfig({
+                                  imageOpacity: parseFloat(e.target.value),
+                                })
+                              }
+                              className="studio-range w-full"
+                            />
+                          </div>
+
+                          {/* Overlay Kontras */}
+                          <div className="space-y-2 border-t border-brand-100 pt-2">
+                            <span className="block text-[11px] font-semibold text-slate-700">
+                              Overlay Kontras Teks
+                            </span>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {OVERLAY_TONES.map((tone) => (
+                                <button
+                                  key={tone.id}
+                                  type="button"
+                                  onClick={() =>
+                                    updateConfig({ overlayTone: tone.id })
+                                  }
+                                  className={`rounded-md border px-1.5 py-1 text-[10px] font-semibold transition ${
+                                    (config.overlayTone || 'dark') === tone.id
+                                      ? 'border-brand-600 bg-white text-brand-800 shadow-sm'
+                                      : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-white'
+                                  }`}
+                                >
+                                  {tone.name}
+                                </button>
+                              ))}
+                            </div>
+                            <div>
+                              <div className="mb-1 flex justify-between text-[11px]">
+                                <span className="font-medium text-slate-600">
+                                  Ketebalan Overlay
+                                </span>
+                                <span className="font-mono text-brand-700">
+                                  {Math.round(
+                                    (config.overlayOpacity ?? 0.25) * 100,
+                                  )}
+                                  %
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min="0"
+                                max="0.85"
+                                step="0.05"
+                                value={config.overlayOpacity ?? 0.25}
+                                onChange={(e) =>
+                                  updateConfig({
+                                    overlayOpacity: parseFloat(e.target.value),
+                                  })
+                                }
+                                className="studio-range w-full"
+                              />
+                            </div>
+                            <label className="flex cursor-pointer items-center justify-between pt-0.5">
+                              <span className="text-[11px] font-medium text-slate-700">
+                                Bayangan teks halus (Text Shadow)
+                              </span>
+                              <input
+                                type="checkbox"
+                                checked={config.textShadow !== false}
+                                onChange={(e) =>
+                                  updateConfig({ textShadow: e.target.checked })
+                                }
+                                className="h-3.5 w-3.5 accent-brand-700"
+                              />
+                            </label>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={handleResetImagePosition}
+                            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-800"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            Reset Posisi Gambar
+                          </button>
                         </div>
-                      </div>
+                      )}
                     </div>
                   )}
                 </section>

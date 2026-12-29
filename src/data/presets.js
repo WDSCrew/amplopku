@@ -148,6 +148,18 @@ export const IMAGE_FRAMES = [
   { id: 'plain', name: 'Polos' },
 ];
 
+export const IMAGE_MODES = [
+  { id: 'logo', name: 'Logo / Bingkai' },
+  { id: 'full-front', name: 'Full Depan' },
+  { id: 'full-envelope', name: 'Full Amplop' },
+];
+
+export const OVERLAY_TONES = [
+  { id: 'dark', name: 'Gelap', color: '#000000' },
+  { id: 'light', name: 'Terang', color: '#ffffff' },
+  { id: 'theme', name: 'Warna Dasar', color: null },
+];
+
 export const PDF_LAYOUT_OPTIONS = [
   { count: 1, label: '1 / A4', desc: '1 amplop di tengah lembar A4' },
   { count: 2, label: '2 / A4', desc: '2 amplop tersusun rapi per lembar' },
@@ -166,12 +178,21 @@ export const DEFAULT_CONFIG = {
   patternOpacity: 0.14,
   showGuides: true,
   showLegend: true,
-  // Image / Logo
+  // Image / Logo / Full Background
   imageSrc: '',
-  imageSize: 28, // percentage of panel width
-  imagePosX: 50, // 0 - 100
-  imagePosY: 23, // 0 - 100
-  imageFrame: 'circle', // 'circle' | 'square' | 'plain'
+  imageMode: 'logo', // 'logo' | 'full-front' | 'full-envelope'
+  imageAspect: 1, // naturalWidth / naturalHeight
+  imageSize: 28, // percentage of panel width (logo mode)
+  imagePosX: 50, // 0 - 100 (logo mode)
+  imagePosY: 23, // 0 - 100 (logo mode)
+  imageFrame: 'circle', // 'circle' | 'square' | 'plain' (logo mode)
+  imageZoom: 100, // 50 - 300 (full modes)
+  imagePanX: 0, // -100 - 100 (full modes)
+  imagePanY: 0, // -100 - 100 (full modes)
+  imageOpacity: 1, // 0.1 - 1 (full modes)
+  overlayTone: 'dark', // 'dark' | 'light' | 'theme'
+  overlayOpacity: 0.25, // 0 - 0.85
+  textShadow: true,
   // Typography
   title: 'Selamat Hari Raya Idul Fitri',
   subtitle: 'Mohon Maaf Lahir dan Batin',
