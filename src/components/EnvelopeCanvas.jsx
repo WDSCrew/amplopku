@@ -85,8 +85,9 @@ export function EnvelopeFrontPanel({
 
   // Base sizing relatif dalam em / container proportion
   const baseUnit = isLandscape ? size.heightCm * 10 : size.widthCm * 10; // mm-ish scale
+  const isStickerFrame = config.imageFrame === 'sticker';
   const frameClass =
-    config.imageFrame === 'circle'
+    config.imageFrame === 'circle' || isStickerFrame
       ? 'rounded-full'
       : config.imageFrame === 'square'
         ? 'rounded-xl'
@@ -234,15 +235,19 @@ export function EnvelopeFrontPanel({
               border:
                 config.imageFrame === 'plain'
                   ? 'none'
-                  : `2px solid ${config.accentColor}`,
+                  : isStickerFrame
+                    ? '4px solid #ffffff'
+                    : `2px solid ${config.accentColor}`,
               boxShadow:
                 config.imageFrame === 'plain'
                   ? 'none'
-                  : '0 4px 12px rgba(0,0,0,0.22)',
+                  : isStickerFrame
+                    ? `0 0 0 2px ${config.accentColor}, 0 6px 14px rgba(0,0,0,0.22)`
+                    : '0 4px 12px rgba(0,0,0,0.22)',
               backgroundColor:
                 config.imageFrame === 'plain'
                   ? 'transparent'
-                  : 'rgba(255,255,255,0.08)',
+                  : 'rgba(255,255,255,0.2)',
             }}
           >
             <img
@@ -262,16 +267,32 @@ export function EnvelopeFrontPanel({
         }`}
         style={{ textShadow: textShadowValue }}
       >
-        {/* Top Greeting */}
+        {/* Top Greeting + Die-Cut Sticker Badge */}
         <div
-          className="flex flex-col items-center"
+          className="flex flex-col items-center gap-[0.35em]"
           style={{
             marginTop:
               isLogoMode && !isLandscape
                 ? `${Math.max(14, config.imageSize * 0.72)}%`
-                : '2%',
+                : '1%',
           }}
         >
+          {config.showSticker && config.stickerText && config.stickerText !== 'none' && (
+            <div
+              className="inline-flex -rotate-2 items-center justify-center rounded-full px-2.5 py-[0.22em] font-bold uppercase tracking-wider"
+              style={{
+                backgroundColor: config.stickerBg || config.accentColor,
+                color: config.stickerColor || '#ffffff',
+                border: '2px solid #ffffff',
+                boxShadow: '0 3px 8px rgba(0,0,0,0.18)',
+                fontFamily: '"Fredoka", "Baloo 2", sans-serif',
+                fontSize: `${0.36 * fontScaleFactor}em`,
+                lineHeight: 1.1,
+              }}
+            >
+              {config.stickerText}
+            </div>
+          )}
           {config.showArabic && config.arabicGreeting && (
             <p
               className="leading-none tracking-wide"
@@ -334,18 +355,19 @@ export function EnvelopeFrontPanel({
             >
               {hasTo && (
                 <div
-                  className="inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-[0.18em]"
+                  className="inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-[0.2em]"
                   style={{
-                    border: `0.8px solid ${config.accentColor}88`,
-                    backgroundColor: 'rgba(0,0,0,0.16)',
+                    border: `1px solid ${config.accentColor}`,
+                    backgroundColor: 'rgba(255,255,255,0.28)',
                     fontFamily: bodyFont,
                     fontSize: `${labelSizeEm}em`,
                   }}
                 >
-                  <span style={{ color: config.accentColor }} className="font-semibold">
+                  <span aria-hidden="true">🎁</span>
+                  <span style={{ color: config.accentColor }} className="font-bold">
                     Untuk:
                   </span>
-                  <span className="truncate font-medium">{config.toText}</span>
+                  <span className="truncate font-bold">{config.toText}</span>
                 </div>
               )}
               {hasFrom && (
@@ -356,10 +378,11 @@ export function EnvelopeFrontPanel({
                     fontSize: `${labelSizeEm}em`,
                   }}
                 >
-                  <span style={{ color: config.accentColor }} className="opacity-90">
+                  <span aria-hidden="true">✉️</span>
+                  <span style={{ color: config.accentColor }} className="font-bold opacity-95">
                     Dari:
                   </span>
-                  <span className="truncate font-semibold">{config.fromText}</span>
+                  <span className="truncate font-bold">{config.fromText}</span>
                 </div>
               )}
             </div>

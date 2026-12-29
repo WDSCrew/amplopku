@@ -29,6 +29,8 @@ import {
   IMAGE_FRAMES,
   IMAGE_MODES,
   OVERLAY_TONES,
+  STICKER_OPTIONS,
+  QUICK_GREETINGS,
   PDF_LAYOUT_OPTIONS,
   DEFAULT_CONFIG,
   getDielineMetrics,
@@ -107,8 +109,14 @@ export default function App() {
       patternColor: '', // ikut warna aksen tema
       patternOpacity: theme.patternOpacity,
       patternScale: 1,
+      showSticker: Boolean(theme.stickerText),
+      stickerText: theme.stickerText || 'EID MUBARAK',
+      stickerBg: theme.stickerBg || theme.accentColor,
+      stickerColor: theme.stickerColor || '#ffffff',
       ...(theme.fontId ? { fontId: theme.fontId } : {}),
       ...(theme.bodyFontId ? { bodyFontId: theme.bodyFontId } : {}),
+      ...(theme.defaultTitle ? { title: theme.defaultTitle } : {}),
+      ...(theme.defaultSubtitle ? { subtitle: theme.defaultSubtitle } : {}),
     });
   };
 
@@ -1176,6 +1184,82 @@ export default function App() {
                   <h2 className="text-sm font-bold text-slate-900">
                     Isi Ucapan Amplop
                   </h2>
+
+                  {/* Pilihan Cepat Ucapan Ceria */}
+                  <div>
+                    <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">
+                      Template Ucapan Cepat
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_GREETINGS.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() =>
+                            updateConfig({
+                              title: g.title,
+                              subtitle: g.subtitle,
+                              showSticker: true,
+                              stickerText: g.sticker,
+                            })
+                          }
+                          className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-800"
+                        >
+                          {g.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Pilihan Stiker Badge Die-Cut */}
+                  <div className="rounded-xl border border-slate-200 bg-amber-50/50 p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-700">
+                        Stiker Badge Lucu
+                      </label>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(config.showSticker)}
+                        onChange={(e) =>
+                          updateConfig({ showSticker: e.target.checked })
+                        }
+                        className="h-4 w-4 accent-brand-700"
+                      />
+                    </div>
+                    {config.showSticker && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap gap-1.5">
+                          {STICKER_OPTIONS.filter((s) => s.id !== 'none').map(
+                            (st) => (
+                              <button
+                                key={st.id}
+                                type="button"
+                                onClick={() =>
+                                  updateConfig({ stickerText: st.id })
+                                }
+                                className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${
+                                  config.stickerText === st.id
+                                    ? 'border-brand-600 bg-brand-700 text-white'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                }`}
+                              >
+                                {st.label}
+                              </button>
+                            ),
+                          )}
+                        </div>
+                        <input
+                          type="text"
+                          value={config.stickerText}
+                          onChange={(e) =>
+                            updateConfig({ stickerText: e.target.value })
+                          }
+                          placeholder="Teks stiker kustom..."
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-brand-600"
+                        />
+                      </div>
+                    )}
+                  </div>
 
                   {/* Kalimat Arab Opsional */}
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">

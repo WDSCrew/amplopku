@@ -4,7 +4,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Quicksand', 'Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        fredoka: ['Fredoka', 'ui-sans-serif', 'sans-serif'],
+        baloo: ['"Baloo 2"', 'ui-sans-serif', 'sans-serif'],
+        quicksand: ['Quicksand', 'ui-sans-serif', 'sans-serif'],
+        chewy: ['Chewy', 'cursive'],
+        sniglet: ['Sniglet', 'cursive'],
         playfair: ['"Playfair Display"', 'Georgia', 'serif'],
         greatvibes: ['"Great Vibes"', 'cursive'],
         amiri: ['Amiri', 'Georgia', 'serif'],
