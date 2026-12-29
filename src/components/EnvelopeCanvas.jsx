@@ -1,0 +1,585 @@
+import React from 'react';
+import {
+  IslamicPatternSVG,
+  CornerFlourish,
+  CrescentDivider,
+} from './IslamicPatterns';
+import { FONT_OPTIONS, getDielineMetrics } from '../data/presets';
+
+/**
+ * Mengembalikan family CSS berdasarkan id font.
+ */
+function getFontFamily(fontId) {
+  return (
+    FONT_OPTIONS.find((f) => f.id === fontId)?.family ||
+    '"Playfair Display", Georgia, serif'
+  );
+}
+
+/**
+ * Panel depan amplop (dipakai di tampilan terlipat maupun di dalam dieline).
+ * Seluruh ukuran dihitung proporsional terhadap dimensi panel.
+ */
+export function EnvelopeFrontPanel({
+  config,
+  size,
+  patternKey = 'front',
+  className = '',
+  style = {},
+}) {
+  const isLandscape = size.orientation === 'landscape';
+  const titleFont = getFontFamily(config.fontId);
+  const bodyFont = getFontFamily(config.bodyFontId);
+
+  // Base sizing relatif dalam em / container proportion
+  const baseUnit = isLandscape ? size.heightCm * 10 : size.widthCm * 10; // mm-ish scale
+  const frameClass =
+    config.imageFrame === 'circle'
+      ? 'rounded-full'
+      : config.imageFrame === 'square'
+        ? 'rounded-xl'
+        : 'rounded-none';
+
+  const hasImage = Boolean(config.imageSrc);
+  const hasFrom = Boolean(config.fromText?.trim());
+  const hasTo = Boolean(config.toText?.trim());
+
+  // Skala tipografi responsif berdasarkan ukuran amplop
+  const fontScaleFactor = isLandscape ? 0.92 : size.id === 'mini' ? 0.88 : 1;
+  const titleSizeEm =
+    (config.fontId === 'greatvibes' ? 1.5 : 1.06) *
+    config.titleScale *
+    fontScaleFactor;
+  const subSizeEm = 0.56 * config.bodyScale * fontScaleFactor;
+  const arabicSizeEm = 0.95 * fontScaleFactor;
+  const labelSizeEm = 0.48 * config.bodyScale * fontScaleFactor;
+
+  return (
+    <div
+      className={`relative h-full w-full overflow-hidden select-none ${className}`}
+      style={{
+        backgroundColor: config.bgColor,
+        color: config.textColor,
+        fontSize: `${baseUnit * 0.23}px`,
+        ...style,
+      }}
+    >
+      {/* Subtle radial glow for depth */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 25%, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.08) 100%)',
+        }}
+      />
+
+      {/* Islamic geometric background pattern */}
+      {config.showPattern && (
+        <IslamicPatternSVG
+          patternId={patternKey}
+          type={config.patternType}
+          color={config.accentColor}
+          opacity={config.patternOpacity}
+        />
+      )}
+
+      {/* Decorative double border frame */}
+      <div
+        className="pointer-events-none absolute inset-[4.5%] rounded-[4px]"
+        style={{
+          border: `1.5px solid ${config.accentColor}`,
+          opacity: 0.9,
+        }}
+      />
+      <div
+        className="pointer-events-none absolute inset-[6.5%] rounded-[2px]"
+        style={{
+          border: `0.7px solid ${config.accentColor}`,
+          opacity: 0.5,
+        }}
+      />
+
+      {/* Corner flourishes */}
+      <CornerFlourish
+        color={config.accentColor}
+        className="pointer-events-none absolute left-[4.8%] top-[4.8%] h-[11%] w-[11%]"
+      />
+      <CornerFlourish
+        color={config.accentColor}
+        className="pointer-events-none absolute right-[4.8%] top-[4.8%] h-[11%] w-[11%] -scale-x-100"
+      />
+      <CornerFlourish
+        color={config.accentColor}
+        className="pointer-events-none absolute bottom-[4.8%] left-[4.8%] h-[11%] w-[11%] -scale-y-100"
+      />
+      <CornerFlourish
+        color={config.accentColor}
+        className="pointer-events-none absolute bottom-[4.8%] right-[4.8%] h-[11%] w-[11%] -scale-x-100 -scale-y-100"
+      />
+
+      {/* Custom Uploaded Image / Logo */}
+      {hasImage && (
+        <div
+          className="pointer-events-none absolute z-10 flex items-center justify-center"
+          style={{
+            left: `${config.imagePosX}%`,
+            top: `${config.imagePosY}%`,
+            width: `${config.imageSize}%`,
+            transform: 'translate(-50%, -50%)',
+          }}
+        >
+          <div
+            className={`relative w-full overflow-hidden ${frameClass}`}
+            style={{
+              aspectRatio: '1 / 1',
+              border:
+                config.imageFrame === 'plain'
+                  ? 'none'
+                  : `2px solid ${config.accentColor}`,
+              boxShadow:
+                config.imageFrame === 'plain'
+                  ? 'none'
+                  : '0 4px 12px rgba(0,0,0,0.22)',
+              backgroundColor:
+                config.imageFrame === 'plain'
+                  ? 'transparent'
+                  : 'rgba(255,255,255,0.08)',
+            }}
+          >
+            <img
+              src={config.imageSrc}
+              alt="Logo atau foto kustom"
+              className="h-full w-full object-cover"
+              draggable={false}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Typography Content */}
+      <div
+        className={`relative z-20 flex h-full w-full flex-col items-center justify-between text-center ${
+          isLandscape ? 'px-[10%] py-[7.5%]' : 'px-[10%] py-[11%]'
+        }`}
+      >
+        {/* Top Greeting */}
+        <div
+          className="flex flex-col items-center"
+          style={{
+            marginTop: hasImage && !isLandscape ? `${Math.max(14, config.imageSize * 0.72)}%` : '2%',
+          }}
+        >
+          {config.showArabic && config.arabicGreeting && (
+            <p
+              className="leading-none tracking-wide"
+              style={{
+                fontFamily: 'Amiri, Georgia, serif',
+                fontSize: `${arabicSizeEm}em`,
+                color: config.accentColor,
+                textShadow: '0 1px 2px rgba(0,0,0,0.12)',
+              }}
+            >
+              {config.arabicGreeting}
+            </p>
+          )}
+        </div>
+
+        {/* Center Main Message */}
+        <div className="my-auto flex w-full flex-col items-center justify-center px-1">
+          <h2
+            className="w-full break-words leading-[1.18] tracking-normal"
+            style={{
+              fontFamily: titleFont,
+              fontSize: `${titleSizeEm}em`,
+              fontWeight: config.fontId === 'greatvibes' ? 400 : 700,
+              color: config.textColor,
+            }}
+          >
+            {config.title || 'Selamat Hari Raya Idul Fitri'}
+          </h2>
+
+          <CrescentDivider
+            color={config.accentColor}
+            className={isLandscape ? 'my-1.5 h-[0.9em] w-[6em]' : 'my-2 h-[1.05em] w-[7em]'}
+          />
+
+          {config.subtitle && (
+            <p
+              className="max-w-[92%] break-words leading-[1.35] opacity-90"
+              style={{
+                fontFamily: bodyFont,
+                fontSize: `${subSizeEm}em`,
+                color: config.textColor,
+              }}
+            >
+              {config.subtitle}
+            </p>
+          )}
+        </div>
+
+        {/* Bottom Sender / Recipient Tags */}
+        <div className="flex w-full flex-col items-center gap-[0.35em]">
+          {(hasTo || hasFrom) && (
+            <div
+              className={`flex w-full ${
+                isLandscape && hasTo && hasFrom
+                  ? 'flex-row items-center justify-center gap-3'
+                  : 'flex-col items-center gap-[0.22em]'
+              }`}
+            >
+              {hasTo && (
+                <div
+                  className="inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-[0.18em]"
+                  style={{
+                    border: `0.8px solid ${config.accentColor}88`,
+                    backgroundColor: 'rgba(0,0,0,0.08)',
+                    fontFamily: bodyFont,
+                    fontSize: `${labelSizeEm}em`,
+                  }}
+                >
+                  <span style={{ color: config.accentColor }} className="font-semibold">
+                    Untuk:
+                  </span>
+                  <span className="truncate font-medium">{config.toText}</span>
+                </div>
+              )}
+              {hasFrom && (
+                <div
+                  className="inline-flex max-w-full items-center gap-1 px-1"
+                  style={{
+                    fontFamily: bodyFont,
+                    fontSize: `${labelSizeEm}em`,
+                  }}
+                >
+                  <span style={{ color: config.accentColor }} className="opacity-90">
+                    Dari:
+                  </span>
+                  <span className="truncate font-semibold">{config.fromText}</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Tampilan Pratinjau Depan (Terlipat) — simulasi amplop jadi dengan bayangan & flap atas.
+ */
+export function FoldedEnvelopePreview({ config, size, scalePxPerCm = 34 }) {
+  const widthPx = size.widthCm * scalePxPerCm;
+  const heightPx = size.heightCm * scalePxPerCm;
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div
+        className="relative overflow-hidden rounded-[6px] shadow-[0_24px_48px_rgba(15,23,42,0.22)] ring-1 ring-black/10 transition-all duration-300"
+        style={{
+          width: `${widthPx}px`,
+          height: `${heightPx}px`,
+        }}
+      >
+        <EnvelopeFrontPanel config={config} size={size} patternKey="folded-preview" />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500">
+        <span className="rounded-full bg-white px-3 py-1 font-medium shadow-sm ring-1 ring-slate-200">
+          Ukuran Terlipat: <strong className="text-slate-700">{size.widthCm} × {size.heightCm} cm</strong>
+        </span>
+        <span className="rounded-full bg-white px-3 py-1 font-medium shadow-sm ring-1 ring-slate-200">
+          {size.subtitle}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Komponen Pola Cetak (Dieline / Jaring-jaring Terbuka) yang akurat secara matematis.
+ * Digunakan untuk:
+ * 1. Live Preview (dengan skala piksel agar nyaman dilihat di layar)
+ * 2. Ekspor PNG (`html2canvas` scale: 3)
+ * 3. Cetak Langsung (`@media print` dengan satuan cm/mm asli)
+ */
+export function EnvelopeDieline({
+  config,
+  size,
+  pxPerCm = 24,
+  uniqueId = 'main',
+  forExport = false,
+  showGuidesOverride,
+  showLegendOverride,
+}) {
+  const metrics = getDielineMetrics(size);
+  const showGuides = showGuidesOverride ?? config.showGuides;
+  const showLegend = showLegendOverride ?? config.showLegend;
+
+  const p = pxPerCm;
+  const W = metrics.widthCm * p;
+  const H = metrics.heightCm * p;
+  const FT = metrics.flapTopCm * p;
+  const FS = metrics.flapSideCm * p;
+  const pad = metrics.bleedPaddingCm * p;
+
+  const totalW = metrics.totalWidthCm * p;
+  const totalH = metrics.totalHeightCm * p;
+
+  // Koordinat panel dalam container (termasuk bleed padding)
+  const bodyX = pad + FS;
+  const flapTopY = pad;
+  const backY = pad + FT;
+  const frontY = pad + FT + H;
+
+  // Tentukan warna kontras untuk teks kecil di flap belakang
+  const taperTop = Math.min(FS * 0.48, FT * 0.52);
+  const taperSide = Math.min(FS * 0.55, H * 0.14);
+
+  const cutColor = '#334155';
+  const foldColor = '#d97706';
+
+  return (
+    <div
+      className={`relative box-border select-none ${forExport ? 'bg-white' : 'bg-white shadow-canvas ring-1 ring-slate-200/80'}`}
+      style={{
+        width: `${totalW}px`,
+        height: `${totalH}px`,
+      }}
+    >
+      {/* 1. FLAP PENUTUP ATAS (Trapesium) */}
+      <div
+        className="absolute overflow-hidden"
+        style={{
+          left: `${bodyX}px`,
+          top: `${flapTopY}px`,
+          width: `${W}px`,
+          height: `${FT}px`,
+          clipPath: `polygon(${taperTop}px 0, ${W - taperTop}px 0, ${W}px ${FT}px, 0 ${FT}px)`,
+          backgroundColor: config.bgColor,
+        }}
+      >
+        {config.showPattern && (
+          <IslamicPatternSVG
+            patternId={`${uniqueId}-flap`}
+            type={config.patternType}
+            color={config.accentColor}
+            opacity={config.patternOpacity * 0.85}
+          />
+        )}
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          style={{
+            borderBottom: `1.5px solid ${config.accentColor}55`,
+          }}
+        >
+          <CrescentDivider
+            color={config.accentColor}
+            className="h-3.5 w-20 opacity-85"
+          />
+        </div>
+      </div>
+
+      {/* 2. FLAP LEM KIRI */}
+      <div
+        className="absolute flex items-center justify-center"
+        style={{
+          left: `${pad}px`,
+          top: `${frontY}px`,
+          width: `${FS}px`,
+          height: `${H}px`,
+          clipPath: `polygon(0 ${taperSide}px, ${FS}px 0, ${FS}px ${H}px, 0 ${H - taperSide}px)`,
+          backgroundColor: '#f8fafc',
+        }}
+      >
+        <span
+          className="whitespace-nowrap font-semibold uppercase tracking-widest text-slate-400"
+          style={{
+            fontSize: `${Math.max(7, p * 0.28)}px`,
+            transform: 'rotate(-90deg)',
+          }}
+        >
+          {showGuides ? 'AREA LEM' : ''}
+        </span>
+      </div>
+
+      {/* 3. FLAP LEM KANAN */}
+      <div
+        className="absolute flex items-center justify-center"
+        style={{
+          left: `${bodyX + W}px`,
+          top: `${frontY}px`,
+          width: `${FS}px`,
+          height: `${H}px`,
+          clipPath: `polygon(0 0, ${FS}px ${taperSide}px, ${FS}px ${H - taperSide}px, 0 ${H}px)`,
+          backgroundColor: '#f8fafc',
+        }}
+      >
+        <span
+          className="whitespace-nowrap font-semibold uppercase tracking-widest text-slate-400"
+          style={{
+            fontSize: `${Math.max(7, p * 0.28)}px`,
+            transform: 'rotate(90deg)',
+          }}
+        >
+          {showGuides ? 'AREA LEM' : ''}
+        </span>
+      </div>
+
+      {/* 4. PANEL BELAKANG (Terbalik saat terlipat, jadi visual polos/motif tipis + garis aksen) */}
+      <div
+        className="absolute overflow-hidden"
+        style={{
+          left: `${bodyX}px`,
+          top: `${backY}px`,
+          width: `${W}px`,
+          height: `${H}px`,
+          backgroundColor: config.bgColor,
+        }}
+      >
+        {config.showPattern && (
+          <IslamicPatternSVG
+            patternId={`${uniqueId}-back`}
+            type={config.patternType}
+            color={config.accentColor}
+            opacity={config.patternOpacity * 0.75}
+          />
+        )}
+        <div
+          className="pointer-events-none absolute inset-[5%] rounded-[3px]"
+          style={{
+            border: `0.8px solid ${config.accentColor}55`,
+          }}
+        />
+        {/* Watermark kecil di sisi belakang (diputar 180 derajat supaya tegak saat amplop dilipat) */}
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 rotate-180">
+          {config.showArabic && (
+            <span
+              className="opacity-70"
+              style={{
+                fontFamily: 'Amiri, Georgia, serif',
+                fontSize: `${Math.max(10, p * 0.6)}px`,
+                color: config.accentColor,
+              }}
+            >
+              {config.arabicGreeting}
+            </span>
+          )}
+          <span
+            className="text-[7px] uppercase tracking-[0.22em] opacity-45"
+            style={{ color: config.textColor }}
+          >
+            AmplopKu
+          </span>
+        </div>
+      </div>
+
+      {/* 5. PANEL DEPAN (Desain Utama) */}
+      <div
+        className="absolute overflow-hidden"
+        style={{
+          left: `${bodyX}px`,
+          top: `${frontY}px`,
+          width: `${W}px`,
+          height: `${H}px`,
+        }}
+      >
+        <EnvelopeFrontPanel
+          config={config}
+          size={size}
+          patternKey={`${uniqueId}-front`}
+        />
+      </div>
+
+      {/* 6. OVERLAY GARIS POTONG (SOLID) & GARIS LIPAT (DASHED) */}
+      {showGuides && (
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          width={totalW}
+          height={totalH}
+          viewBox={`0 0 ${totalW} ${totalH}`}
+          aria-hidden="true"
+        >
+          {/* Garis Potong Luar (Solid) */}
+          <path
+            d={[
+              `M ${bodyX + taperTop} ${flapTopY}`,
+              `L ${bodyX + W - taperTop} ${flapTopY}`,
+              `L ${bodyX + W} ${backY}`,
+              `L ${bodyX + W} ${frontY}`,
+              `L ${bodyX + W + FS} ${frontY + taperSide}`,
+              `L ${bodyX + W + FS} ${frontY + H - taperSide}`,
+              `L ${bodyX + W} ${frontY + H}`,
+              `L ${bodyX} ${frontY + H}`,
+              `L ${pad} ${frontY + H - taperSide}`,
+              `L ${pad} ${frontY + taperSide}`,
+              `L ${bodyX} ${frontY}`,
+              `L ${bodyX} ${backY}`,
+              'Z',
+            ].join(' ')}
+            fill="none"
+            stroke={cutColor}
+            strokeWidth="1.25"
+            strokeLinejoin="round"
+          />
+
+          {/* Garis Lipat (Dashed) */}
+          {/* Lipatan Flap Atas */}
+          <line
+            x1={bodyX}
+            y1={backY}
+            x2={bodyX + W}
+            y2={backY}
+            stroke={foldColor}
+            strokeWidth="1.1"
+            strokeDasharray="5 3"
+          />
+          {/* Lipatan Bawah (Antara Panel Belakang & Depan) */}
+          <line
+            x1={bodyX}
+            y1={frontY}
+            x2={bodyX + W}
+            y2={frontY}
+            stroke={foldColor}
+            strokeWidth="1.1"
+            strokeDasharray="5 3"
+          />
+          {/* Lipatan Flap Lem Kiri */}
+          <line
+            x1={bodyX}
+            y1={frontY}
+            x2={bodyX}
+            y2={frontY + H}
+            stroke={foldColor}
+            strokeWidth="1.1"
+            strokeDasharray="5 3"
+          />
+          {/* Lipatan Flap Lem Kanan */}
+          <line
+            x1={bodyX + W}
+            y1={frontY}
+            x2={bodyX + W}
+            y2={frontY + H}
+            stroke={foldColor}
+            strokeWidth="1.1"
+            strokeDasharray="5 3"
+          />
+
+          {/* Label kecil dimensi / panduan */}
+          {showLegend && (
+            <text
+              x={totalW / 2}
+              y={totalH - Math.max(4, pad * 0.28)}
+              textAnchor="middle"
+              fill="#64748b"
+              fontSize={Math.max(7, p * 0.26)}
+              fontFamily="Poppins, sans-serif"
+            >
+              {size.name} ({size.widthCm}×{size.heightCm} cm) · Solid = Potong · Putus-putus = Lipat
+            </text>
+          )}
+        </svg>
+      )}
+    </div>
+  );
+}
