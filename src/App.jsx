@@ -37,6 +37,7 @@ import {
   EnvelopeDieline,
   FoldedEnvelopePreview,
 } from './components/EnvelopeCanvas';
+import { EnvelopeOrnamentSVG } from './components/IslamicPatterns';
 import {
   downloadPNG,
   downloadPDF,
@@ -101,8 +102,11 @@ export default function App() {
       bgGradient: theme.bgGradient || '',
       accentColor: theme.accentColor,
       textColor: theme.textColor,
+      showPattern: theme.patternType !== 'none',
       patternType: theme.patternType,
+      patternColor: '', // ikut warna aksen tema
       patternOpacity: theme.patternOpacity,
+      patternScale: 1,
       ...(theme.fontId ? { fontId: theme.fontId } : {}),
       ...(theme.bodyFontId ? { bodyFontId: theme.bodyFontId } : {}),
     });
@@ -624,15 +628,15 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* Ornamen Latar Islami */}
+                {/* Koleksi Ornamen SVG Lebaran */}
                 <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-slate-900">
-                        Ornamen Geometris Islami
+                        Ornamen & Motif SVG
                       </h3>
                       <p className="text-[11px] text-slate-500">
-                        Motif SVG halus & transparan di latar
+                        9 ornamen vektor tajam siap cetak
                       </p>
                     </div>
                     <input
@@ -647,46 +651,137 @@ export default function App() {
 
                   {config.showPattern && (
                     <div className="mt-3 space-y-3">
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {PATTERN_OPTIONS.map((pat) => (
-                          <button
-                            key={pat.id}
-                            type="button"
-                            onClick={() => updateConfig({ patternType: pat.id })}
-                            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                              config.patternType === pat.id
-                                ? 'border-brand-600 bg-white text-brand-800 shadow-sm'
-                                : 'border-slate-200 bg-white/60 text-slate-600 hover:bg-white'
-                            }`}
-                          >
-                            {pat.name}
-                          </button>
-                        ))}
+                      {/* Grid Preview 3 Kolom Ornamen */}
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {PATTERN_OPTIONS.map((pat) => {
+                          const isSelected = config.patternType === pat.id;
+                          return (
+                            <button
+                              key={pat.id}
+                              type="button"
+                              onClick={() =>
+                                updateConfig({ patternType: pat.id })
+                              }
+                              title={pat.desc}
+                              className={`flex flex-col items-center overflow-hidden rounded-lg border text-center transition ${
+                                isSelected
+                                  ? 'border-brand-600 bg-white text-brand-800 ring-1 ring-brand-600/20 shadow-sm'
+                                  : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-white'
+                              }`}
+                            >
+                              <div
+                                className="relative h-10 w-full overflow-hidden"
+                                style={{
+                                  backgroundColor: config.bgColor,
+                                }}
+                              >
+                                {pat.id === 'none' ? (
+                                  <div className="flex h-full w-full items-center justify-center text-[9px] font-medium opacity-60" style={{ color: config.textColor }}>
+                                    —
+                                  </div>
+                                ) : (
+                                  <EnvelopeOrnamentSVG
+                                    patternId={`thumb-${pat.id}`}
+                                    type={pat.id}
+                                    color={
+                                      config.patternColor || config.accentColor
+                                    }
+                                    opacity={0.75}
+                                    scale={0.65}
+                                  />
+                                )}
+                              </div>
+                              <span className="w-full truncate px-1 py-1 text-[10px] font-semibold">
+                                {pat.name}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
 
-                      <div>
-                        <div className="mb-1 flex items-center justify-between text-[11px]">
-                          <span className="font-semibold text-slate-600">
-                            Opasitas Motif
-                          </span>
-                          <span className="font-mono font-semibold text-brand-700">
-                            {Math.round(config.patternOpacity * 100)}%
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min="0.04"
-                          max="0.4"
-                          step="0.02"
-                          value={config.patternOpacity}
-                          onChange={(e) =>
-                            updateConfig({
-                              patternOpacity: parseFloat(e.target.value),
-                            })
-                          }
-                          className="studio-range w-full"
-                        />
-                      </div>
+                      {config.patternType !== 'none' && (
+                        <>
+                          {/* Warna Ornamen */}
+                          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2">
+                            <span className="text-[11px] font-semibold text-slate-700">
+                              Warna Ornamen
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {config.patternColor && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateConfig({ patternColor: '' })
+                                  }
+                                  className="text-[10px] font-medium text-slate-500 hover:text-brand-700 hover:underline"
+                                >
+                                  Ikut Tema
+                                </button>
+                              )}
+                              <input
+                                type="color"
+                                value={
+                                  config.patternColor || config.accentColor
+                                }
+                                onChange={(e) =>
+                                  updateConfig({ patternColor: e.target.value })
+                                }
+                                className="h-6 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Opasitas Ornamen (0% - 100%) */}
+                          <div>
+                            <div className="mb-1 flex items-center justify-between text-[11px]">
+                              <span className="font-semibold text-slate-600">
+                                Opasitas Ornamen
+                              </span>
+                              <span className="font-mono font-semibold text-brand-700">
+                                {Math.round(config.patternOpacity * 100)}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0"
+                              max="1"
+                              step="0.02"
+                              value={config.patternOpacity}
+                              onChange={(e) =>
+                                updateConfig({
+                                  patternOpacity: parseFloat(e.target.value),
+                                })
+                              }
+                              className="studio-range w-full"
+                            />
+                          </div>
+
+                          {/* Skala / Ukuran Motif */}
+                          <div>
+                            <div className="mb-1 flex items-center justify-between text-[11px]">
+                              <span className="font-semibold text-slate-600">
+                                Skala / Ukuran Motif
+                              </span>
+                              <span className="font-mono font-semibold text-brand-700">
+                                {Math.round((config.patternScale ?? 1) * 100)}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0.5"
+                              max="2"
+                              step="0.05"
+                              value={config.patternScale ?? 1}
+                              onChange={(e) =>
+                                updateConfig({
+                                  patternScale: parseFloat(e.target.value),
+                                })
+                              }
+                              className="studio-range w-full"
+                            />
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
                 </section>

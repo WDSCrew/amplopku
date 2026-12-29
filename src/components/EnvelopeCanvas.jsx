@@ -171,13 +171,14 @@ export function EnvelopeFrontPanel({
         />
       )}
 
-      {/* Islamic geometric background pattern */}
-      {config.showPattern && (
+      {/* Islamic / Lebaran Ornament SVG */}
+      {config.showPattern && config.patternType !== 'none' && (
         <IslamicPatternSVG
           patternId={patternKey}
           type={config.patternType}
-          color={config.accentColor}
+          color={config.patternColor || config.accentColor}
           opacity={isAnyFull ? config.patternOpacity * 0.65 : config.patternOpacity}
+          scale={config.patternScale ?? 1}
         />
       )}
 
@@ -552,16 +553,17 @@ export function EnvelopeDieline({
             }}
           />
         )}
-        {config.showPattern && (
+        {config.showPattern && config.patternType !== 'none' && (
           <IslamicPatternSVG
             patternId={`${uniqueId}-flap`}
             type={config.patternType}
-            color={config.accentColor}
+            color={config.patternColor || config.accentColor}
             opacity={
               isFullEnvelope
                 ? config.patternOpacity * 0.55
                 : config.patternOpacity * 0.85
             }
+            scale={config.patternScale ?? 1}
           />
         )}
         <div
@@ -619,16 +621,17 @@ export function EnvelopeDieline({
             }}
           />
         )}
-        {config.showPattern && (
+        {config.showPattern && config.patternType !== 'none' && (
           <IslamicPatternSVG
             patternId={`${uniqueId}-back`}
             type={config.patternType}
-            color={config.accentColor}
+            color={config.patternColor || config.accentColor}
             opacity={
               isFullEnvelope
                 ? config.patternOpacity * 0.55
                 : config.patternOpacity * 0.75
             }
+            scale={config.patternScale ?? 1}
           />
         )}
         <div
