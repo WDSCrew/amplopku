@@ -320,21 +320,27 @@ export function EnvelopeDieline({
   const W = metrics.widthCm * p;
   const H = metrics.heightCm * p;
   const FT = metrics.flapTopCm * p;
+  const FB = metrics.flapBottomCm * p;
   const FS = metrics.flapSideCm * p;
   const pad = metrics.bleedPaddingCm * p;
 
   const totalW = metrics.totalWidthCm * p;
   const totalH = metrics.totalHeightCm * p;
 
-  // Koordinat panel dalam container (termasuk bleed padding)
-  const bodyX = pad + FS;
-  const flapTopY = pad;
-  const backY = pad + FT;
-  const frontY = pad + FT + H;
+  // Koordinat panel dalam container (terbuka kanan-kiri)
+  // [Panel Depan] [Panel Belakang] [AREA LEM SAMPING]
+  const frontX = pad;
+  const backX = pad + W;
+  const sideFlapX = pad + W + W;
 
-  // Tentukan warna kontras untuk teks kecil di flap belakang
-  const taperTop = Math.min(FS * 0.48, FT * 0.52);
-  const taperSide = Math.min(FS * 0.55, H * 0.14);
+  const flapTopY = pad;
+  const bodyY = pad + FT;
+  const flapBottomY = pad + FT + H;
+
+  // Kemiringan sudut trapesium untuk flap atas, bawah, dan samping
+  const taperTop = Math.min(W * 0.14, FT * 0.55);
+  const taperBottom = Math.min(W * 0.12, FB * 0.55);
+  const taperSide = Math.min(FS * 0.55, H * 0.12);
 
   const cutColor = '#334155';
   const foldColor = '#d97706';
@@ -347,11 +353,11 @@ export function EnvelopeDieline({
         height: `${totalH}px`,
       }}
     >
-      {/* 1. FLAP PENUTUP ATAS (Trapesium) */}
+      {/* 1. FLAP PENUTUP ATAS (di atas Panel Depan, trapesium) */}
       <div
         className="absolute overflow-hidden"
         style={{
-          left: `${bodyX}px`,
+          left: `${frontX}px`,
           top: `${flapTopY}px`,
           width: `${W}px`,
           height: `${FT}px`,
@@ -380,58 +386,29 @@ export function EnvelopeDieline({
         </div>
       </div>
 
-      {/* 2. FLAP LEM KIRI */}
-      <div
-        className="absolute flex items-center justify-center"
-        style={{
-          left: `${pad}px`,
-          top: `${frontY}px`,
-          width: `${FS}px`,
-          height: `${H}px`,
-          clipPath: `polygon(0 ${taperSide}px, ${FS}px 0, ${FS}px ${H}px, 0 ${H - taperSide}px)`,
-          backgroundColor: '#f8fafc',
-        }}
-      >
-        <span
-          className="whitespace-nowrap font-semibold uppercase tracking-widest text-slate-400"
-          style={{
-            fontSize: `${Math.max(7, p * 0.28)}px`,
-            transform: 'rotate(-90deg)',
-          }}
-        >
-          {showGuides ? 'AREA LEM' : ''}
-        </span>
-      </div>
-
-      {/* 3. FLAP LEM KANAN */}
-      <div
-        className="absolute flex items-center justify-center"
-        style={{
-          left: `${bodyX + W}px`,
-          top: `${frontY}px`,
-          width: `${FS}px`,
-          height: `${H}px`,
-          clipPath: `polygon(0 0, ${FS}px ${taperSide}px, ${FS}px ${H - taperSide}px, 0 ${H}px)`,
-          backgroundColor: '#f8fafc',
-        }}
-      >
-        <span
-          className="whitespace-nowrap font-semibold uppercase tracking-widest text-slate-400"
-          style={{
-            fontSize: `${Math.max(7, p * 0.28)}px`,
-            transform: 'rotate(90deg)',
-          }}
-        >
-          {showGuides ? 'AREA LEM' : ''}
-        </span>
-      </div>
-
-      {/* 4. PANEL BELAKANG (Terbalik saat terlipat, jadi visual polos/motif tipis + garis aksen) */}
+      {/* 2. PANEL DEPAN (Kiri — Desain Utama, tegak) */}
       <div
         className="absolute overflow-hidden"
         style={{
-          left: `${bodyX}px`,
-          top: `${backY}px`,
+          left: `${frontX}px`,
+          top: `${bodyY}px`,
+          width: `${W}px`,
+          height: `${H}px`,
+        }}
+      >
+        <EnvelopeFrontPanel
+          config={config}
+          size={size}
+          patternKey={`${uniqueId}-front`}
+        />
+      </div>
+
+      {/* 3. PANEL BELAKANG (Kanan — berdampingan dengan Panel Depan, tegak) */}
+      <div
+        className="absolute overflow-hidden"
+        style={{
+          left: `${backX}px`,
+          top: `${bodyY}px`,
           width: `${W}px`,
           height: `${H}px`,
           backgroundColor: config.bgColor,
@@ -451,8 +428,8 @@ export function EnvelopeDieline({
             border: `0.8px solid ${config.accentColor}55`,
           }}
         />
-        {/* Watermark kecil di sisi belakang (diputar 180 derajat supaya tegak saat amplop dilipat) */}
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 rotate-180">
+        {/* Watermark kecil di sisi belakang (tegak karena pola terbuka kanan-kiri) */}
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2">
           {config.showArabic && (
             <span
               className="opacity-70"
@@ -474,21 +451,49 @@ export function EnvelopeDieline({
         </div>
       </div>
 
-      {/* 5. PANEL DEPAN (Desain Utama) */}
+      {/* 4. AREA LEM SAMPING (di sebelah kanan Panel Belakang) */}
       <div
-        className="absolute overflow-hidden"
+        className="absolute flex items-center justify-center"
         style={{
-          left: `${bodyX}px`,
-          top: `${frontY}px`,
-          width: `${W}px`,
+          left: `${sideFlapX}px`,
+          top: `${bodyY}px`,
+          width: `${FS}px`,
           height: `${H}px`,
+          clipPath: `polygon(0 0, ${FS}px ${taperSide}px, ${FS}px ${H - taperSide}px, 0 ${H}px)`,
+          backgroundColor: '#f8fafc',
         }}
       >
-        <EnvelopeFrontPanel
-          config={config}
-          size={size}
-          patternKey={`${uniqueId}-front`}
-        />
+        <span
+          className="whitespace-nowrap font-semibold uppercase tracking-widest text-slate-400"
+          style={{
+            fontSize: `${Math.max(6.5, p * 0.24)}px`,
+            transform: 'rotate(90deg)',
+          }}
+        >
+          {showGuides ? 'AREA LEM' : ''}
+        </span>
+      </div>
+
+      {/* 5. AREA LEM BAWAH (di bawah Panel Depan) */}
+      <div
+        className="absolute flex items-center justify-center"
+        style={{
+          left: `${frontX}px`,
+          top: `${flapBottomY}px`,
+          width: `${W}px`,
+          height: `${FB}px`,
+          clipPath: `polygon(0 0, ${W}px 0, ${W - taperBottom}px ${FB}px, ${taperBottom}px ${FB}px)`,
+          backgroundColor: '#f8fafc',
+        }}
+      >
+        <span
+          className="whitespace-nowrap font-semibold uppercase tracking-widest text-slate-400"
+          style={{
+            fontSize: `${Math.max(6.5, p * 0.24)}px`,
+          }}
+        >
+          {showGuides ? 'AREA LEM BAWAH' : ''}
+        </span>
       </div>
 
       {/* 6. OVERLAY GARIS POTONG (SOLID) & GARIS LIPAT (DASHED) */}
@@ -503,18 +508,18 @@ export function EnvelopeDieline({
           {/* Garis Potong Luar (Solid) */}
           <path
             d={[
-              `M ${bodyX + taperTop} ${flapTopY}`,
-              `L ${bodyX + W - taperTop} ${flapTopY}`,
-              `L ${bodyX + W} ${backY}`,
-              `L ${bodyX + W} ${frontY}`,
-              `L ${bodyX + W + FS} ${frontY + taperSide}`,
-              `L ${bodyX + W + FS} ${frontY + H - taperSide}`,
-              `L ${bodyX + W} ${frontY + H}`,
-              `L ${bodyX} ${frontY + H}`,
-              `L ${pad} ${frontY + H - taperSide}`,
-              `L ${pad} ${frontY + taperSide}`,
-              `L ${bodyX} ${frontY}`,
-              `L ${bodyX} ${backY}`,
+              `M ${frontX + taperTop} ${flapTopY}`,
+              `L ${frontX + W - taperTop} ${flapTopY}`,
+              `L ${backX} ${bodyY}`,
+              `L ${sideFlapX} ${bodyY}`,
+              `L ${sideFlapX + FS} ${bodyY + taperSide}`,
+              `L ${sideFlapX + FS} ${flapBottomY - taperSide}`,
+              `L ${sideFlapX} ${flapBottomY}`,
+              `L ${backX} ${flapBottomY}`,
+              `L ${frontX + W - taperBottom} ${flapBottomY + FB}`,
+              `L ${frontX + taperBottom} ${flapBottomY + FB}`,
+              `L ${frontX} ${flapBottomY}`,
+              `L ${frontX} ${bodyY}`,
               'Z',
             ].join(' ')}
             fill="none"
@@ -524,42 +529,42 @@ export function EnvelopeDieline({
           />
 
           {/* Garis Lipat (Dashed) */}
-          {/* Lipatan Flap Atas */}
+          {/* Lipatan Flap Penutup Atas */}
           <line
-            x1={bodyX}
-            y1={backY}
-            x2={bodyX + W}
-            y2={backY}
+            x1={frontX}
+            y1={bodyY}
+            x2={backX}
+            y2={bodyY}
             stroke={foldColor}
             strokeWidth="1.1"
             strokeDasharray="5 3"
           />
-          {/* Lipatan Bawah (Antara Panel Belakang & Depan) */}
+          {/* Lipatan Tengah (Antara Panel Depan & Panel Belakang) */}
           <line
-            x1={bodyX}
-            y1={frontY}
-            x2={bodyX + W}
-            y2={frontY}
+            x1={backX}
+            y1={bodyY}
+            x2={backX}
+            y2={flapBottomY}
             stroke={foldColor}
             strokeWidth="1.1"
             strokeDasharray="5 3"
           />
-          {/* Lipatan Flap Lem Kiri */}
+          {/* Lipatan Area Lem Samping */}
           <line
-            x1={bodyX}
-            y1={frontY}
-            x2={bodyX}
-            y2={frontY + H}
+            x1={sideFlapX}
+            y1={bodyY}
+            x2={sideFlapX}
+            y2={flapBottomY}
             stroke={foldColor}
             strokeWidth="1.1"
             strokeDasharray="5 3"
           />
-          {/* Lipatan Flap Lem Kanan */}
+          {/* Lipatan Area Lem Bawah */}
           <line
-            x1={bodyX + W}
-            y1={frontY}
-            x2={bodyX + W}
-            y2={frontY + H}
+            x1={frontX}
+            y1={flapBottomY}
+            x2={backX}
+            y2={flapBottomY}
             stroke={foldColor}
             strokeWidth="1.1"
             strokeDasharray="5 3"

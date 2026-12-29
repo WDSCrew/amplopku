@@ -53,23 +53,23 @@ export function calculateA4Layout(size, count) {
   const metrics = getDielineMetrics(size);
   const ratio = metrics.totalWidthCm / metrics.totalHeightCm;
 
-  // Gunakan portrait A4 secara default; gunakan landscape hanya jika layout 2 pada ukuran panjang atau 4
+  // Karena pola terbuka kanan-kiri cenderung lebih lebar daripada tinggi:
+  // - count 1 ukuran panjang: landscape lebih optimal
+  // - count 2: susun bertumpuk (1 kolom x 2 baris) di portrait A4
+  // - count 4: grid 2x2 di landscape A4
   let pageW = 210;
   let pageH = 297;
   let orientation = 'portrait';
 
-  if (count === 2 && size.orientation === 'portrait') {
-    // 2 kolom berdampingan di portrait (lebar 210, tinggi 297) — SANGAT PAS untuk Mini & Standar!
+  if (count === 1 && size.orientation === 'landscape') {
+    orientation = 'landscape';
+    pageW = 297;
+    pageH = 210;
+  } else if (count === 2) {
     orientation = 'portrait';
     pageW = 210;
     pageH = 297;
-  } else if (count === 2 && size.orientation === 'landscape') {
-    // 2 baris bertumpuk di landscape atau portrait?
-    // Pada portrait 210x297, 2x tinggi ~196mm = 392mm -> terlalu tinggi jika 100%, jadi lebih hemat jika 297/2 = 148mm atau portrait 191mm lebar
-    orientation = 'portrait';
-    pageW = 210;
-    pageH = 297;
-  } else if (count === 4 && size.orientation === 'landscape') {
+  } else if (count === 4) {
     orientation = 'landscape';
     pageW = 297;
     pageH = 210;
@@ -89,13 +89,8 @@ export function calculateA4Layout(size, count) {
     cols = 1;
     rows = 1;
   } else if (count === 2) {
-    if (size.orientation === 'landscape') {
-      cols = 1;
-      rows = 2;
-    } else {
-      cols = 2;
-      rows = 1;
-    }
+    cols = 1;
+    rows = 2;
   } else if (count === 4) {
     cols = 2;
     rows = 2;

@@ -190,33 +190,21 @@ export const DEFAULT_CONFIG = {
 /**
  * Menghitung dimensi total jaring-jaring (dieline) dalam cm.
  *
- * Skema net amplop vertikal/horizontal standar:
- * - Baris atas: flap penutup atas (trapesium)
- * - Baris tengah: [flap lem kiri] [Panel Depan] [flap lem kanan]
- * - Baris bawah: flap penutup bawah (mengunci amplop)
- *
- * Catatan praktis: Agar bisa dilipat menjadi amplop kantong fungsional,
- * ada flap atas, flap bawah, dan dua flap lem samping kiri & kanan.
- * Panel belakang bisa dibuat dengan melipat kertas belakang atau menempel lembar belakang;
- * untuk kemudahan cetak 1 lembar hemat A4, kami menyertakan panel belakang utuh opsional
- * dengan lipatan bawah agar amplop langsung jadi 100% tanpa kertas tambahan!
- *
- * Tunggu: kalau panel depan + panel belakang ditumpuk vertikal:
- * - Mini (7x11): total lebar = 7 + 2*1.3 = 9.6 cm, tinggi = 2.6 + 11 + 11 = 24.6 cm (MUAT 2 di A4 21x29.7!)
- * - Standar (8x12): total lebar = 8 + 2*1.4 = 10.8 cm, tinggi = 2.8 + 12 + 12 = 26.8 cm
- * - Panjang (16.5x8): total lebar = 16.5 + 2*1.3 = 19.1 cm, tinggi = 2.4 + 8 + 8 = 18.4 cm (MUAT di A4 21x29.7!)
- *
- * Ini jauh lebih autentik dan langsung bisa dilipat & dilem jadi amplop THR sungguhan!
+ * Skema pola terbuka kanan-kiri (horizontal):
+ * - Tengah (berdampingan): [Panel Depan] [Panel Belakang] [AREA LEM SAMPING]
+ * - Atas Panel Depan: Flap penutup atas (trapesium)
+ * - Bawah Panel Depan: AREA LEM BAWAH (trapesium)
  */
 export function getDielineMetrics(size) {
-  const { widthCm, heightCm, flapTopCm, flapSideCm } = size;
+  const { widthCm, heightCm, flapTopCm, flapBottomCm, flapSideCm } = size;
   const bleedPaddingCm = 0.6; // Ruang margin di sekitar pola untuk label
-  const netWidthCm = widthCm + flapSideCm * 2;
-  const netHeightCm = flapTopCm + heightCm + heightCm; // Flap atas + Panel Belakang + Panel Depan
+  const netWidthCm = widthCm + widthCm + flapSideCm; // Panel Depan + Panel Belakang + Flap Lem Samping
+  const netHeightCm = flapTopCm + heightCm + flapBottomCm; // Flap Atas + Tinggi Amplop + Flap Lem Bawah
   return {
     widthCm,
     heightCm,
     flapTopCm,
+    flapBottomCm,
     flapSideCm,
     bleedPaddingCm,
     netWidthCm,

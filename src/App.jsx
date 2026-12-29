@@ -1075,9 +1075,11 @@ export default function App() {
                       .
                     </li>
                     <li>
-                      Oleskan lem pada dua{' '}
-                      <strong className="text-slate-800">AREA LEM</strong> samping,
-                      lalu tempel ke sisi dalam panel belakang.
+                      Oleskan lem pada{' '}
+                      <strong className="text-slate-800">AREA LEM samping</strong>{' '}
+                      dan{' '}
+                      <strong className="text-slate-800">AREA LEM BAWAH</strong>,
+                      lalu lipat panel belakang menempel rapat.
                     </li>
                   </ol>
                 </section>
