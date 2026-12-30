@@ -394,12 +394,121 @@ export function EnvelopeFrontPanel({
 }
 
 /**
- * Tampilan Pratinjau Depan (Terlipat) — simulasi amplop jadi dengan bayangan & flap atas.
+ * Menghasilkan path SVG tutup atas amplop (flap) dalam koordinat lokal
+ * mulai dari titik kiri bawah (x0, yBase) menuju kanan bawah (x0 + W, yBase).
+ * Dipakai bersama oleh:
+ * 1. Garis potong luar (outer cut line)
+ * 2. Clip-path background & ornamen (full bleed & per-panel)
+ * 3. Pratinjau Terlipat (FoldedEnvelopePreview)
+ */
+export function buildTopFlapSubPath(style, x0, yBase, W, FT) {
+  const x1 = x0 + W;
+  const xm = x0 + W / 2;
+  const yTop = yBase - FT;
+
+  switch (style) {
+    case 'rounded': {
+      const r = Math.min(W * 0.24, FT * 0.78);
+      return [
+        `L ${x0} ${yTop + r}`,
+        `Q ${x0} ${yTop} ${x0 + r} ${yTop}`,
+        `L ${x1 - r} ${yTop}`,
+        `Q ${x1} ${yTop} ${x1} ${yTop + r}`,
+        `L ${x1} ${yBase}`,
+      ].join(' ');
+    }
+    case 'pointed': {
+      return [
+        `L ${x0 + W * 0.03} ${yBase - FT * 0.08}`,
+        `L ${xm} ${yTop}`,
+        `L ${x1 - W * 0.03} ${yBase - FT * 0.08}`,
+        `L ${x1} ${yBase}`,
+      ].join(' ');
+    }
+    case 'arch': {
+      // Siluet kubah masjid / lengkungan islami elegan
+      return [
+        `C ${x0} ${yTop + FT * 0.32}, ${x0 + W * 0.22} ${yTop + FT * 0.16}, ${xm} ${yTop}`,
+        `C ${x1 - W * 0.22} ${yTop + FT * 0.16}, ${x1} ${yTop + FT * 0.32}, ${x1} ${yBase}`,
+      ].join(' ');
+    }
+    case 'scalloped': {
+      // 4 gelombang awan lucu
+      const waves = 4;
+      const segW = W / waves;
+      const crestY = yTop;
+      const troughY = yTop + FT * 0.48;
+      const pts = [`L ${x0} ${troughY}`];
+      for (let i = 0; i < waves; i += 1) {
+        const sx = x0 + i * segW;
+        const ex = sx + segW;
+        const cx = sx + segW / 2;
+        pts.push(`Q ${cx} ${crestY - FT * 0.16} ${ex} ${troughY}`);
+      }
+      pts.push(`L ${x1} ${yBase}`);
+      return pts.join(' ');
+    }
+    case 'tuck': {
+      // Tutup persegi membulat dengan lidah pengunci kecil (tuck-in tongue) di tengah
+      const tabW = W * 0.32;
+      const tabH = FT * 0.34;
+      const bodyTop = yTop + tabH;
+      const r = Math.min(FT * 0.18, W * 0.06);
+      const tabLeft = xm - tabW / 2;
+      const tabRight = xm + tabW / 2;
+      return [
+        `L ${x0} ${bodyTop + r}`,
+        `Q ${x0} ${bodyTop} ${x0 + r} ${bodyTop}`,
+        `L ${tabLeft} ${bodyTop}`,
+        `L ${tabLeft + tabW * 0.08} ${yTop + r * 0.6}`,
+        `Q ${tabLeft + tabW * 0.14} ${yTop} ${tabLeft + tabW * 0.24} ${yTop}`,
+        `L ${tabRight - tabW * 0.24} ${yTop}`,
+        `Q ${tabRight - tabW * 0.14} ${yTop} ${tabRight - tabW * 0.08} ${yTop + r * 0.6}`,
+        `L ${tabRight} ${bodyTop}`,
+        `L ${x1 - r} ${bodyTop}`,
+        `Q ${x1} ${bodyTop} ${x1} ${bodyTop + r}`,
+        `L ${x1} ${yBase}`,
+      ].join(' ');
+    }
+    case 'straight':
+    default: {
+      const taper = Math.min(W * 0.06, FT * 0.22);
+      return [
+        `L ${x0 + taper} ${yTop}`,
+        `L ${x1 - taper} ${yTop}`,
+        `L ${x1} ${yBase}`,
+      ].join(' ');
+    }
+  }
+}
+
+/**
+ * Menghasilkan path SVG tertutup khusus area tutup atas (flap) untuk clip-path.
+ */
+export function buildTopFlapClosedPath(style, W, FT) {
+  return `M 0 ${FT} ${buildTopFlapSubPath(style, 0, FT, W, FT)} Z`;
+}
+
+/**
+ * Menghasilkan path SVG tutup atas terlipat ke bawah (dari y=0 menuju bawah) untuk pratinjau terlipat.
+ */
+function buildFoldedFlapClosedPath(style, W, FT) {
+  // Cermin vertikal dari path terbuka agar bentuk kubah / gelombang / segitiga / selip persis sama
+  const raw = buildTopFlapClosedPath(style, W, FT);
+  return raw; // akan diputar/cermin dengan transform scale(1, -1) di dalam viewBox
+}
+
+/**
+ * Tampilan Pratinjau Depan (Terlipat) — simulasi amplop jadi dengan bentuk tutup sesuai pilihan.
  */
 export function FoldedEnvelopePreview({ config, size, scalePxPerCm = 34 }) {
   const widthPx = size.widthCm * scalePxPerCm;
   const heightPx = size.heightCm * scalePxPerCm;
+  const flapStyle = config.flapStyle || 'arch';
+  const flapHeightPx = Math.min(size.flapTopCm * scalePxPerCm, heightPx * 0.34);
   const isFullEnvelope = Boolean(config.imageSrc) && config.imageMode === 'full-envelope';
+  const foldedFlapPath = buildFoldedFlapClosedPath(flapStyle, widthPx, flapHeightPx);
+  const clipId = `folded-flap-clip-${flapStyle}`;
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -428,6 +537,42 @@ export function FoldedEnvelopePreview({ config, size, scalePxPerCm = 34 }) {
           panelW={widthPx}
           panelH={heightPx}
         />
+
+        {/* Overlay bayangan tutup atas terlipat — mengikuti model potongan yang dipilih */}
+        <svg
+          className="pointer-events-none absolute left-0 top-0 z-30"
+          width={widthPx}
+          height={flapHeightPx + 8}
+          viewBox={`0 0 ${widthPx} ${flapHeightPx + 8}`}
+          aria-hidden="true"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <path
+                d={foldedFlapPath}
+                transform={`translate(0, ${flapHeightPx}) scale(1, -1)`}
+              />
+            </clipPath>
+          </defs>
+          <g transform={`translate(0, ${flapHeightPx}) scale(1, -1)`}>
+            {/* Shadow halus di bawah flap */}
+            <path
+              d={foldedFlapPath}
+              fill={config.bgColor}
+              fillOpacity="0.18"
+              transform="translate(0, -3)"
+            />
+            {/* Garis tepi flap atas */}
+            <path
+              d={foldedFlapPath}
+              fill={config.accentColor}
+              fillOpacity="0.12"
+              stroke={config.accentColor}
+              strokeWidth="1.6"
+              strokeOpacity="0.72"
+            />
+          </g>
+        </svg>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500">
@@ -483,48 +628,55 @@ export function EnvelopeDieline({
   const bodyY = pad + FT;
   const flapBottomY = pad + FT + H;
 
-  // Kemiringan sudut trapesium untuk flap atas, bawah, dan samping
-  const taperTop = Math.min(W * 0.14, FT * 0.55);
+  // Kemiringan sudut trapesium untuk flap bawah dan samping
   const taperBottom = Math.min(W * 0.12, FB * 0.55);
   const taperSide = Math.min(FS * 0.55, H * 0.12);
+  const flapStyle = config.flapStyle || 'arch';
 
   const cutColor = '#334155';
-  const foldColor = '#d97706';
+  const foldColor = '#0284c7';
 
   const isFullEnvelope =
     Boolean(config.imageSrc) && config.imageMode === 'full-envelope';
 
-  // Path SVG garis potong luar (dipakai bersama untuk clip-path full background & stroke overlay)
-  const outerPoints = [
-    [frontX + taperTop, flapTopY],
-    [frontX + W - taperTop, flapTopY],
-    [backX, bodyY],
-    [sideFlapX, bodyY],
-    [sideFlapX + FS, bodyY + taperSide],
-    [sideFlapX + FS, flapBottomY - taperSide],
-    [sideFlapX, flapBottomY],
-    [backX, flapBottomY],
-    [frontX + W - taperBottom, flapBottomY + FB],
-    [frontX + taperBottom, flapBottomY + FB],
-    [frontX, flapBottomY],
-    [frontX, bodyY],
-  ];
+  // Path SVG garis potong luar (Outer Cut Line) — presisi mengikuti model tutup atas
+  const topFlapSubPath = buildTopFlapSubPath(flapStyle, frontX, bodyY, W, FT);
+  const outerPathD = [
+    `M ${frontX} ${bodyY}`,
+    topFlapSubPath,
+    `L ${backX} ${bodyY}`,
+    `L ${sideFlapX} ${bodyY}`,
+    `L ${sideFlapX + FS} ${bodyY + taperSide}`,
+    `L ${sideFlapX + FS} ${flapBottomY - taperSide}`,
+    `L ${sideFlapX} ${flapBottomY}`,
+    `L ${backX} ${flapBottomY}`,
+    `L ${frontX + W - taperBottom} ${flapBottomY + FB}`,
+    `L ${frontX + taperBottom} ${flapBottomY + FB}`,
+    `L ${frontX} ${flapBottomY}`,
+    'Z',
+  ].join(' ');
 
-  const outerPathD =
-    outerPoints
-      .map(([x, y], idx) => `${idx === 0 ? 'M' : 'L'} ${x} ${y}`)
-      .join(' ') + ' Z';
+  // Path tertutup untuk area berwarna (Full Amplop Background = tutup atas + panel depan + panel belakang)
+  const fullBgPathD = [
+    `M ${frontX} ${bodyY}`,
+    topFlapSubPath,
+    `L ${backX} ${bodyY}`,
+    `L ${sideFlapX} ${bodyY}`,
+    `L ${sideFlapX} ${flapBottomY}`,
+    `L ${frontX} ${flapBottomY}`,
+    'Z',
+  ].join(' ');
 
-  // Area full-bleed background (mencakup seluruh bagian berwarna: flap atas + panel depan + panel belakang)
-  const fullBgClipPolygon = [
-    `${frontX + taperTop}px ${flapTopY}px`,
-    `${frontX + W - taperTop}px ${flapTopY}px`,
-    `${backX}px ${bodyY}px`,
-    `${sideFlapX}px ${bodyY}px`,
-    `${sideFlapX}px ${flapBottomY}px`,
-    `${frontX}px ${flapBottomY}px`,
-    `${frontX}px ${bodyY}px`,
-  ].join(', ');
+  // Path tertutup khusus flap atas (lokal)
+  const flapLocalClipD = buildTopFlapClosedPath(flapStyle, W, FT);
+  const fullBgClipId = `dieline-bg-clip-${uniqueId}`;
+  const flapClipId = `dieline-flap-clip-${uniqueId}`;
+  const glueHatchId = `glue-hatch-${uniqueId}`;
+
+  // Untuk model selip/kancing (tuck), hitung lebar celah slit di panel belakang
+  const slitW = W * 0.34;
+  const slitX = backX + (W - slitW) / 2;
+  const slitY = bodyY + FT * 0.64;
 
   return (
     <div
@@ -534,12 +686,34 @@ export function EnvelopeDieline({
         height: `${totalH}px`,
       }}
     >
-      {/* 0. FULL ENVELOPE BACKGROUND IMAGE (menutupi depan + belakang + flap atas tanpa meluber) */}
+      {/* Hidden SVG clipPath definitions for exact curved dieline clipping (also supported by html2canvas) */}
+      <svg className="pointer-events-none absolute h-0 w-0" width="0" height="0" aria-hidden="true">
+        <defs>
+          <clipPath id={fullBgClipId} clipPathUnits="userSpaceOnUse">
+            <path d={fullBgPathD} />
+          </clipPath>
+          <clipPath id={flapClipId} clipPathUnits="userSpaceOnUse">
+            <path d={flapLocalClipD} />
+          </clipPath>
+          <pattern
+            id={glueHatchId}
+            width="8"
+            height="8"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" strokeWidth="1.5" />
+          </pattern>
+        </defs>
+      </svg>
+
+      {/* 0. FULL ENVELOPE BACKGROUND IMAGE (terpotong presisi mengikuti lekukan tutup atas) */}
       {isFullEnvelope && (
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden"
           style={{
-            clipPath: `polygon(${fullBgClipPolygon})`,
+            clipPath: `url(#${fullBgClipId})`,
+            WebkitClipPath: `url(#${fullBgClipId})`,
             backgroundColor: config.bgColor,
           }}
         >
@@ -553,7 +727,7 @@ export function EnvelopeDieline({
         </div>
       )}
 
-      {/* 1. FLAP PENUTUP ATAS (di atas Panel Depan, trapesium) */}
+      {/* 1. FLAP PENUTUP ATAS (mengikuti bentuk lurus/bulat/segitiga/kubah/awan/selip) */}
       <div
         className="absolute overflow-hidden"
         style={{
@@ -561,7 +735,8 @@ export function EnvelopeDieline({
           top: `${flapTopY}px`,
           width: `${W}px`,
           height: `${FT}px`,
-          clipPath: `polygon(${taperTop}px 0, ${W - taperTop}px 0, ${W}px ${FT}px, 0 ${FT}px)`,
+          clipPath: `url(#${flapClipId})`,
+          WebkitClipPath: `url(#${flapClipId})`,
           backgroundColor: isFullEnvelope ? 'transparent' : config.bgColor,
           backgroundImage:
             isFullEnvelope || !config.bgGradient ? undefined : config.bgGradient,
@@ -694,9 +869,9 @@ export function EnvelopeDieline({
         </div>
       </div>
 
-      {/* 4. AREA LEM SAMPING (di sebelah kanan Panel Belakang) */}
+      {/* 4. AREA LEM SAMPING (arsiran halus + label) */}
       <div
-        className="absolute flex items-center justify-center"
+        className="absolute flex items-center justify-center overflow-hidden"
         style={{
           left: `${sideFlapX}px`,
           top: `${bodyY}px`,
@@ -704,10 +879,12 @@ export function EnvelopeDieline({
           height: `${H}px`,
           clipPath: `polygon(0 0, ${FS}px ${taperSide}px, ${FS}px ${H - taperSide}px, 0 ${H}px)`,
           backgroundColor: '#f8fafc',
+          backgroundImage:
+            'repeating-linear-gradient(45deg, rgba(148,163,184,0.16) 0, rgba(148,163,184,0.16) 3px, transparent 3px, transparent 8px)',
         }}
       >
         <span
-          className="whitespace-nowrap font-semibold uppercase tracking-widest text-slate-400"
+          className="whitespace-nowrap font-bold uppercase tracking-widest text-slate-500"
           style={{
             fontSize: `${Math.max(6.5, p * 0.24)}px`,
             transform: 'rotate(90deg)',
@@ -717,9 +894,9 @@ export function EnvelopeDieline({
         </span>
       </div>
 
-      {/* 5. AREA LEM BAWAH (di bawah Panel Depan) */}
+      {/* 5. AREA LEM BAWAH (arsiran halus + label) */}
       <div
-        className="absolute flex items-center justify-center"
+        className="absolute flex items-center justify-center overflow-hidden"
         style={{
           left: `${frontX}px`,
           top: `${flapBottomY}px`,
@@ -727,10 +904,12 @@ export function EnvelopeDieline({
           height: `${FB}px`,
           clipPath: `polygon(0 0, ${W}px 0, ${W - taperBottom}px ${FB}px, ${taperBottom}px ${FB}px)`,
           backgroundColor: '#f8fafc',
+          backgroundImage:
+            'repeating-linear-gradient(45deg, rgba(148,163,184,0.16) 0, rgba(148,163,184,0.16) 3px, transparent 3px, transparent 8px)',
         }}
       >
         <span
-          className="whitespace-nowrap font-semibold uppercase tracking-widest text-slate-400"
+          className="whitespace-nowrap font-bold uppercase tracking-widest text-slate-500"
           style={{
             fontSize: `${Math.max(6.5, p * 0.24)}px`,
           }}
@@ -739,7 +918,7 @@ export function EnvelopeDieline({
         </span>
       </div>
 
-      {/* 6. OVERLAY GARIS POTONG (SOLID) & GARIS LIPAT (DASHED) — selalu di lapisan paling atas */}
+      {/* 6. OVERLAY GARIS POTONG (SOLID), GARIS LIPAT (DASHED), & IKON GUNTING — selalu paling atas */}
       {showGuides && (
         <svg
           className="pointer-events-none absolute inset-0 z-30 h-full w-full"
@@ -753,51 +932,81 @@ export function EnvelopeDieline({
             d={outerPathD}
             fill="none"
             stroke={cutColor}
-            strokeWidth="1.35"
+            strokeWidth="1.4"
             strokeLinejoin="round"
           />
 
-          {/* Garis Lipat (Dashed) */}
-          {/* Lipatan Flap Penutup Atas */}
+          {/* Celah Selip (Slit) khusus untuk model Selip / Kancing */}
+          {flapStyle === 'tuck' && (
+            <g>
+              <line
+                x1={slitX}
+                y1={slitY}
+                x2={slitX + slitW}
+                y2={slitY}
+                stroke={cutColor}
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <text
+                x={slitX + slitW / 2}
+                y={slitY + Math.max(8, p * 0.36)}
+                textAnchor="middle"
+                fill="#475569"
+                fontSize={Math.max(6, p * 0.2)}
+                fontWeight="600"
+                fontFamily="Poppins, sans-serif"
+              >
+                ✂ Celah Selip
+              </text>
+            </g>
+          )}
+
+          {/* Garis Lipat (Dashed biru/oranye lembut) */}
           <line
             x1={frontX}
             y1={bodyY}
             x2={backX}
             y2={bodyY}
             stroke={isFullEnvelope ? '#f59e0b' : foldColor}
-            strokeWidth="1.2"
+            strokeWidth="1.25"
             strokeDasharray="5 3"
           />
-          {/* Lipatan Tengah (Antara Panel Depan & Panel Belakang) */}
           <line
             x1={backX}
             y1={bodyY}
             x2={backX}
             y2={flapBottomY}
             stroke={isFullEnvelope ? '#f59e0b' : foldColor}
-            strokeWidth="1.2"
+            strokeWidth="1.25"
             strokeDasharray="5 3"
           />
-          {/* Lipatan Area Lem Samping */}
           <line
             x1={sideFlapX}
             y1={bodyY}
             x2={sideFlapX}
             y2={flapBottomY}
             stroke={isFullEnvelope ? '#f59e0b' : foldColor}
-            strokeWidth="1.2"
+            strokeWidth="1.25"
             strokeDasharray="5 3"
           />
-          {/* Lipatan Area Lem Bawah */}
           <line
             x1={frontX}
             y1={flapBottomY}
             x2={backX}
             y2={flapBottomY}
             stroke={isFullEnvelope ? '#f59e0b' : foldColor}
-            strokeWidth="1.2"
+            strokeWidth="1.25"
             strokeDasharray="5 3"
           />
+
+          {/* Ikon gunting kecil di sisi luar garis potong */}
+          <g transform={`translate(${sideFlapX + FS - 2}, ${bodyY + taperSide + 8})`}>
+            <circle cx="-4" cy="-3" r="2.1" fill="none" stroke={cutColor} strokeWidth="0.9" />
+            <circle cx="-4" cy="3" r="2.1" fill="none" stroke={cutColor} strokeWidth="0.9" />
+            <line x1="-2.2" y1="-1.8" x2="5" y2="3" stroke={cutColor} strokeWidth="0.9" />
+            <line x1="-2.2" y1="1.8" x2="5" y2="-3" stroke={cutColor} strokeWidth="0.9" />
+          </g>
 
           {/* Label kecil dimensi / panduan */}
           {showLegend && (
@@ -806,7 +1015,7 @@ export function EnvelopeDieline({
               y={totalH - Math.max(4, pad * 0.28)}
               textAnchor="middle"
               fill="#64748b"
-              fontSize={Math.max(7, p * 0.26)}
+              fontSize={Math.max(7, p * 0.25)}
               fontFamily="Poppins, sans-serif"
             >
               {size.name} ({size.widthCm}×{size.heightCm} cm) · Solid = Potong · Putus-putus = Lipat

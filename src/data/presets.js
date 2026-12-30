@@ -729,6 +729,15 @@ export const OVERLAY_TONES = [
   { id: 'theme', name: 'Warna Dasar', color: null },
 ];
 
+export const FLAP_STYLES = [
+  { id: 'straight', name: 'Lurus', desc: 'Persegi standar klasik' },
+  { id: 'rounded', name: 'Membulat', desc: 'Sudut melengkung halus' },
+  { id: 'pointed', name: 'Segitiga', desc: 'Runcing amplop klasik' },
+  { id: 'arch', name: 'Kubah Masjid', desc: 'Siluet kubah islami' },
+  { id: 'scalloped', name: 'Awan / Ombak', desc: 'Gelombang lucu kids' },
+  { id: 'tuck', name: 'Selip Kancing', desc: 'Lidah pengunci tanpa lem' },
+];
+
 export const PDF_LAYOUT_OPTIONS = [
   { count: 1, label: '1 / A4', desc: '1 amplop di tengah lembar A4' },
   { count: 2, label: '2 / A4', desc: '2 amplop tersusun rapi per lembar' },
@@ -737,6 +746,7 @@ export const PDF_LAYOUT_OPTIONS = [
 
 export const DEFAULT_CONFIG = {
   sizeId: 'standard',
+  flapStyle: 'arch', // 'straight' | 'rounded' | 'pointed' | 'arch' | 'scalloped' | 'tuck'
   viewMode: 'dieline', // 'dieline' | 'folded'
   themeId: 'sunny-ketupat',
   bgColor: '#fde047',

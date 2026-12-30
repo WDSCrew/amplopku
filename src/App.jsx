@@ -29,6 +29,7 @@ import {
   IMAGE_FRAMES,
   IMAGE_MODES,
   OVERLAY_TONES,
+  FLAP_STYLES,
   STICKER_OPTIONS,
   QUICK_GREETINGS,
   PDF_LAYOUT_OPTIONS,
@@ -38,6 +39,7 @@ import {
 import {
   EnvelopeDieline,
   FoldedEnvelopePreview,
+  buildTopFlapClosedPath,
 } from './components/EnvelopeCanvas';
 import { EnvelopeOrnamentSVG } from './components/IslamicPatterns';
 import {
@@ -47,7 +49,7 @@ import {
 } from './utils/exportHelpers';
 
 const TABS = [
-  { id: 'size', label: 'Ukuran', icon: Ruler },
+  { id: 'size', label: 'Ukuran & Bentuk', icon: Ruler },
   { id: 'theme', label: 'Tema', icon: Palette },
   { id: 'text', label: 'Teks', icon: Type },
   { id: 'export', label: 'Ekspor', icon: Download },
@@ -437,6 +439,73 @@ export default function App() {
                               </p>
                             </div>
                           </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Model Potongan / Tutup Amplop */}
+                <section>
+                  <h2 className="mb-1 text-sm font-bold text-slate-900">
+                    Model Tutup / Potongan Flap
+                  </h2>
+                  <p className="mb-3 text-xs text-slate-500">
+                    Pilih bentuk tutup atas amplop. Pola potong & pratinjau terlipat otomatis sinkron.
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {FLAP_STYLES.map((st) => {
+                      const active = (config.flapStyle || 'arch') === st.id;
+                      const thumbPath = buildTopFlapClosedPath(st.id, 64, 24);
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => updateConfig({ flapStyle: st.id })}
+                          title={st.desc}
+                          className={`flex flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition ${
+                            active
+                              ? 'border-brand-600 bg-brand-50/80 text-brand-900 ring-2 ring-brand-600/20'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                          }`}
+                        >
+                          <svg
+                            viewBox="0 0 64 38"
+                            className="h-9 w-14"
+                            aria-hidden="true"
+                          >
+                            {/* Flap atas */}
+                            <path
+                              d={thumbPath}
+                              fill={active ? '#d5ece4' : '#f1f5f9'}
+                              stroke={active ? '#0f4e3e' : '#64748b'}
+                              strokeWidth="1.6"
+                              strokeLinejoin="round"
+                            />
+                            {/* Badan amplop mini */}
+                            <rect
+                              x="0"
+                              y="24"
+                              width="64"
+                              height="13"
+                              fill={active ? '#eef7f4' : '#f8fafc'}
+                              stroke={active ? '#0f4e3e' : '#64748b'}
+                              strokeWidth="1.5"
+                            />
+                            {/* Garis lipat */}
+                            <line
+                              x1="0"
+                              y1="24"
+                              x2="64"
+                              y2="24"
+                              stroke={active ? '#0284c7' : '#94a3b8'}
+                              strokeWidth="1.2"
+                              strokeDasharray="3 2"
+                            />
+                          </svg>
+                          <span className="truncate text-[10px] font-bold leading-tight">
+                            {st.name}
+                          </span>
                         </button>
                       );
                     })}
