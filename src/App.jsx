@@ -281,11 +281,11 @@ export default function App() {
   }, [a4PreviewInfo]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f4f6f5] text-slate-800">
+    <div className="flex h-screen flex-col overflow-hidden bg-[#f4f6f5] text-slate-800">
       {/* ================================================================
           HEADER (no-print)
           ================================================================ */}
-      <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="no-print z-40 shrink-0 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-amber-300 shadow-sm">
@@ -337,9 +337,9 @@ export default function App() {
           Mobile: Preview di atas, kontrol di bawah (flex-col-reverse)
           Desktop: Sidebar kiri + Kanvas Preview kanan
           ================================================================ */}
-      <main className="no-print mx-auto flex w-full max-w-[1600px] flex-1 flex-col-reverse lg:h-[calc(100vh-4rem)] lg:flex-row">
-        {/* LEFT SIDEBAR: Controls */}
-        <aside className="flex w-full shrink-0 flex-col border-t border-slate-200/80 bg-white lg:w-[390px] lg:border-r lg:border-t-0 xl:w-[410px]">
+      <main className="no-print mx-auto flex w-full max-w-[1600px] flex-1 flex-col-reverse overflow-hidden lg:flex-row">
+        {/* LEFT SIDEBAR: Controls — scroll independen di desktop, normal di mobile */}
+        <aside className="flex w-full shrink-0 flex-col border-t border-slate-200/80 bg-white lg:h-full lg:w-[390px] lg:border-r lg:border-t-0 xl:w-[410px]">
           {/* Tab Switcher */}
           <nav
             aria-label="Menu kustomisasi"
@@ -367,7 +367,7 @@ export default function App() {
           </nav>
 
           {/* Scrollable Tab Content */}
-          <div className="custom-scroll flex-1 overflow-y-auto p-4 sm:p-5">
+          <div className="custom-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
             {/* ---------------- TAB: UKURAN ---------------- */}
             {activeTab === 'size' && (
               <div className="space-y-6">
@@ -1652,10 +1652,10 @@ export default function App() {
           </div>
         </aside>
 
-        {/* RIGHT CANVAS: Live Preview */}
-        <section className="preview-grid-bg relative flex min-h-[420px] flex-1 flex-col lg:min-h-0">
+        {/* RIGHT CANVAS: Live Preview — fixed/sticky, tidak ikut ter-scroll sidebar */}
+        <section className="preview-grid-bg relative flex min-h-0 flex-1 flex-col md:sticky md:top-0 md:z-20 lg:min-h-0">
           {/* Top Floating Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 bg-white/75 px-4 py-2.5 backdrop-blur-sm">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 bg-white/90 px-4 py-2.5 backdrop-blur-sm">
             {/* Toggle Dieline / Folded */}
             <div className="inline-flex rounded-lg bg-slate-200/70 p-1">
               <button
@@ -1713,8 +1713,8 @@ export default function App() {
             </div>
           </div>
 
-          {/* Centered Scrollable Canvas Area */}
-          <div className="custom-scroll flex flex-1 items-center justify-center overflow-auto p-6 sm:p-10">
+          {/* Centered Canvas Area — tinggi proporsional & tetap muat saat zoom */}
+          <div className="custom-scroll flex min-h-0 flex-1 items-center justify-center overflow-auto p-4 sm:p-6 lg:p-10">
             {config.viewMode === 'dieline' ? (
               <div className="flex flex-col items-center gap-4">
                 <EnvelopeDieline
