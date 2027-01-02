@@ -40,41 +40,74 @@
   background-size: 20px 20px;
 }
 
-/* Range slider styling */
+/* Hide scrollbar utility for horizontal pill tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Range slider styling — touch-friendly di mobile, kompak di desktop */
 input[type='range'].studio-range {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 8px;
   border-radius: 9999px;
   background: #e2e8f0;
   outline: none;
+  touch-action: none;
+  cursor: pointer;
 }
 
 input[type='range'].studio-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
   background: #0f4e3e;
-  border: 2px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
   cursor: pointer;
   transition: transform 0.15s ease;
 }
 
-input[type='range'].studio-range::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+input[type='range'].studio-range::-webkit-slider-thumb:hover,
+input[type='range'].studio-range::-webkit-slider-thumb:active {
+  transform: scale(1.12);
 }
 
 input[type='range'].studio-range::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
   background: #0f4e3e;
-  border: 2px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
   cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  input[type='range'].studio-range {
+    height: 6px;
+  }
+
+  input[type='range'].studio-range::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    border-width: 2px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  }
+
+  input[type='range'].studio-range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-width: 2px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  }
 }
 
 /* Print Stylesheet — A4 precision printing */

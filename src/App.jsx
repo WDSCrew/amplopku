@@ -48,6 +48,62 @@ import {
   calculateA4Layout,
 } from './utils/exportHelpers';
 
+function TouchSlider({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  displayValue,
+  onChange,
+  labelClassName = 'font-semibold text-slate-600',
+}) {
+  const clamp = (v) => {
+    const next = Math.min(max, Math.max(min, v));
+    return Number(next.toFixed(4));
+  };
+
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs lg:mb-1 lg:text-[11px]">
+        <span className={labelClassName}>{label}</span>
+        <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-[11px] font-bold text-brand-700 ring-1 ring-brand-200/70 lg:bg-transparent lg:px-0 lg:py-0 lg:ring-0">
+          {displayValue}
+        </span>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onChange(clamp(value - step))}
+          aria-label={`Kurangi ${label}`}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm active:bg-slate-100 lg:h-6 lg:w-6 lg:rounded-md lg:text-xs lg:shadow-none"
+        >
+          −
+        </button>
+        <div className="flex flex-1 items-center py-2 lg:py-1">
+          <input
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            onChange={(e) => onChange(parseFloat(e.target.value))}
+            className="studio-range w-full"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => onChange(clamp(value + step))}
+          aria-label={`Tambah ${label}`}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-base font-bold text-slate-700 shadow-sm active:bg-slate-100 lg:h-6 lg:w-6 lg:rounded-md lg:text-xs lg:shadow-none"
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
 const TABS = [
   { id: 'size', label: 'Ukuran & Bentuk', icon: Ruler },
   { id: 'theme', label: 'Tema', icon: Palette },
@@ -305,27 +361,29 @@ export default function App() {
             <button
               type="button"
               onClick={handleRandomTheme}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 lg:min-h-[34px]"
               title="Acak tema dan font"
+              aria-label="Acak tema"
             >
-              <Shuffle className="h-3.5 w-3.5" />
+              <Shuffle className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
               <span className="hidden sm:inline">Acak Tema</span>
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 lg:min-h-[34px]"
               title="Reset desain ke awal"
+              aria-label="Reset desain"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
               <span className="hidden sm:inline">Reset</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('export')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-800"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-800 lg:min-h-[34px]"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
               <span>Unduh</span>
             </button>
           </div>
@@ -340,10 +398,10 @@ export default function App() {
       <main className="no-print mx-auto flex w-full max-w-[1600px] flex-1 flex-col-reverse overflow-hidden lg:flex-row">
         {/* LEFT SIDEBAR: Controls — scroll independen di desktop, normal di mobile */}
         <aside className="flex w-full shrink-0 flex-col border-t border-slate-200/80 bg-white lg:h-full lg:w-[390px] lg:border-r lg:border-t-0 xl:w-[410px]">
-          {/* Tab Switcher */}
+          {/* Tab Switcher: horizontal scrollable pill tabs di mobile, grid 4 kolom kompak di desktop */}
           <nav
             aria-label="Menu kustomisasi"
-            className="grid grid-cols-4 border-b border-slate-200/80 bg-slate-50/70 p-1.5"
+            className="no-scrollbar flex gap-2 overflow-x-auto whitespace-nowrap border-b border-slate-200/80 bg-slate-50/90 px-3 py-2 lg:grid lg:grid-cols-4 lg:gap-1 lg:overflow-visible lg:p-1.5"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -353,13 +411,13 @@ export default function App() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition sm:flex-row sm:text-xs ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition lg:min-h-[36px] lg:rounded-lg lg:px-2 lg:py-2 lg:text-[11px] xl:text-xs ${
                     isActive
-                      ? 'bg-white text-brand-800 shadow-sm ring-1 ring-slate-200/80'
-                      : 'text-slate-500 hover:bg-white/60 hover:text-slate-800'
+                      ? 'bg-brand-700 text-white shadow-sm lg:bg-white lg:text-brand-800 lg:ring-1 lg:ring-slate-200/80'
+                      : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-slate-900 lg:bg-transparent lg:text-slate-500 lg:ring-0 lg:hover:bg-white/60 lg:hover:text-slate-800'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -809,54 +867,26 @@ export default function App() {
                           </div>
 
                           {/* Opasitas Ornamen (0% - 100%) */}
-                          <div>
-                            <div className="mb-1 flex items-center justify-between text-[11px]">
-                              <span className="font-semibold text-slate-600">
-                                Opasitas Ornamen
-                              </span>
-                              <span className="font-mono font-semibold text-brand-700">
-                                {Math.round(config.patternOpacity * 100)}%
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min="0"
-                              max="1"
-                              step="0.02"
-                              value={config.patternOpacity}
-                              onChange={(e) =>
-                                updateConfig({
-                                  patternOpacity: parseFloat(e.target.value),
-                                })
-                              }
-                              className="studio-range w-full"
-                            />
-                          </div>
+                          <TouchSlider
+                            label="Opasitas Ornamen"
+                            value={config.patternOpacity}
+                            min={0}
+                            max={1}
+                            step={0.02}
+                            displayValue={`${Math.round(config.patternOpacity * 100)}%`}
+                            onChange={(v) => updateConfig({ patternOpacity: v })}
+                          />
 
                           {/* Skala / Ukuran Motif */}
-                          <div>
-                            <div className="mb-1 flex items-center justify-between text-[11px]">
-                              <span className="font-semibold text-slate-600">
-                                Skala / Ukuran Motif
-                              </span>
-                              <span className="font-mono font-semibold text-brand-700">
-                                {Math.round((config.patternScale ?? 1) * 100)}%
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min="0.5"
-                              max="2"
-                              step="0.05"
-                              value={config.patternScale ?? 1}
-                              onChange={(e) =>
-                                updateConfig({
-                                  patternScale: parseFloat(e.target.value),
-                                })
-                              }
-                              className="studio-range w-full"
-                            />
-                          </div>
+                          <TouchSlider
+                            label="Skala / Ukuran Motif"
+                            value={config.patternScale ?? 1}
+                            min={0.5}
+                            max={2}
+                            step={0.05}
+                            displayValue={`${Math.round((config.patternScale ?? 1) * 100)}%`}
+                            onChange={(v) => updateConfig({ patternScale: v })}
+                          />
                         </>
                       )}
                     </div>
@@ -988,75 +1018,36 @@ export default function App() {
                           </div>
 
                           {/* Ukuran Gambar */}
-                          <div>
-                            <div className="mb-1 flex justify-between text-[11px]">
-                              <span className="font-semibold text-slate-600">
-                                Ukuran
-                              </span>
-                              <span className="font-mono text-brand-700">
-                                {config.imageSize}%
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min="14"
-                              max="60"
-                              value={config.imageSize}
-                              onChange={(e) =>
-                                updateConfig({
-                                  imageSize: Number(e.target.value),
-                                })
-                              }
-                              className="studio-range w-full"
-                            />
-                          </div>
+                          <TouchSlider
+                            label="Ukuran"
+                            value={config.imageSize}
+                            min={14}
+                            max={60}
+                            step={1}
+                            displayValue={`${config.imageSize}%`}
+                            onChange={(v) => updateConfig({ imageSize: v })}
+                          />
 
                           {/* Posisi X & Y */}
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <div className="mb-1 flex justify-between text-[11px]">
-                                <span className="font-semibold text-slate-600">
-                                  Posisi Kiri-Kanan
-                                </span>
-                                <span className="font-mono text-brand-700">
-                                  {config.imagePosX}%
-                                </span>
-                              </div>
-                              <input
-                                type="range"
-                                min="15"
-                                max="85"
-                                value={config.imagePosX}
-                                onChange={(e) =>
-                                  updateConfig({
-                                    imagePosX: Number(e.target.value),
-                                  })
-                                }
-                                className="studio-range w-full"
-                              />
-                            </div>
-                            <div>
-                              <div className="mb-1 flex justify-between text-[11px]">
-                                <span className="font-semibold text-slate-600">
-                                  Posisi Atas-Bawah
-                                </span>
-                                <span className="font-mono text-brand-700">
-                                  {config.imagePosY}%
-                                </span>
-                              </div>
-                              <input
-                                type="range"
-                                min="12"
-                                max="82"
-                                value={config.imagePosY}
-                                onChange={(e) =>
-                                  updateConfig({
-                                    imagePosY: Number(e.target.value),
-                                  })
-                                }
-                                className="studio-range w-full"
-                              />
-                            </div>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-2">
+                            <TouchSlider
+                              label="Posisi Kiri-Kanan"
+                              value={config.imagePosX}
+                              min={15}
+                              max={85}
+                              step={1}
+                              displayValue={`${config.imagePosX}%`}
+                              onChange={(v) => updateConfig({ imagePosX: v })}
+                            />
+                            <TouchSlider
+                              label="Posisi Atas-Bawah"
+                              value={config.imagePosY}
+                              min={12}
+                              max={82}
+                              step={1}
+                              displayValue={`${config.imagePosY}%`}
+                              onChange={(v) => updateConfig({ imagePosY: v })}
+                            />
                           </div>
                         </>
                       ) : (
@@ -1069,102 +1060,52 @@ export default function App() {
                           </p>
 
                           {/* Zoom / Skala */}
-                          <div>
-                            <div className="mb-1 flex justify-between text-[11px]">
-                              <span className="font-semibold text-slate-700">
-                                Zoom / Skala
-                              </span>
-                              <span className="font-mono font-semibold text-brand-700">
-                                {config.imageZoom ?? 100}%
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min="50"
-                              max="300"
-                              step="5"
-                              value={config.imageZoom ?? 100}
-                              onChange={(e) =>
-                                updateConfig({
-                                  imageZoom: Number(e.target.value),
-                                })
-                              }
-                              className="studio-range w-full"
-                            />
-                          </div>
+                          <TouchSlider
+                            label="Zoom / Skala"
+                            value={config.imageZoom ?? 100}
+                            min={50}
+                            max={300}
+                            step={5}
+                            displayValue={`${config.imageZoom ?? 100}%`}
+                            onChange={(v) => updateConfig({ imageZoom: v })}
+                            labelClassName="font-semibold text-slate-700"
+                          />
 
                           {/* Pan X & Y */}
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <div className="mb-1 flex justify-between text-[11px]">
-                                <span className="font-semibold text-slate-700">
-                                  Geser Kiri-Kanan
-                                </span>
-                                <span className="font-mono text-brand-700">
-                                  {config.imagePanX ?? 0}%
-                                </span>
-                              </div>
-                              <input
-                                type="range"
-                                min="-100"
-                                max="100"
-                                value={config.imagePanX ?? 0}
-                                onChange={(e) =>
-                                  updateConfig({
-                                    imagePanX: Number(e.target.value),
-                                  })
-                                }
-                                className="studio-range w-full"
-                              />
-                            </div>
-                            <div>
-                              <div className="mb-1 flex justify-between text-[11px]">
-                                <span className="font-semibold text-slate-700">
-                                  Geser Atas-Bawah
-                                </span>
-                                <span className="font-mono text-brand-700">
-                                  {config.imagePanY ?? 0}%
-                                </span>
-                              </div>
-                              <input
-                                type="range"
-                                min="-100"
-                                max="100"
-                                value={config.imagePanY ?? 0}
-                                onChange={(e) =>
-                                  updateConfig({
-                                    imagePanY: Number(e.target.value),
-                                  })
-                                }
-                                className="studio-range w-full"
-                              />
-                            </div>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <TouchSlider
+                              label="Geser Kiri-Kanan"
+                              value={config.imagePanX ?? 0}
+                              min={-100}
+                              max={100}
+                              step={1}
+                              displayValue={`${config.imagePanX ?? 0}%`}
+                              onChange={(v) => updateConfig({ imagePanX: v })}
+                              labelClassName="font-semibold text-slate-700"
+                            />
+                            <TouchSlider
+                              label="Geser Atas-Bawah"
+                              value={config.imagePanY ?? 0}
+                              min={-100}
+                              max={100}
+                              step={1}
+                              displayValue={`${config.imagePanY ?? 0}%`}
+                              onChange={(v) => updateConfig({ imagePanY: v })}
+                              labelClassName="font-semibold text-slate-700"
+                            />
                           </div>
 
                           {/* Opasitas Gambar */}
-                          <div>
-                            <div className="mb-1 flex justify-between text-[11px]">
-                              <span className="font-semibold text-slate-700">
-                                Opasitas Gambar
-                              </span>
-                              <span className="font-mono text-brand-700">
-                                {Math.round((config.imageOpacity ?? 1) * 100)}%
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min="0.1"
-                              max="1"
-                              step="0.05"
-                              value={config.imageOpacity ?? 1}
-                              onChange={(e) =>
-                                updateConfig({
-                                  imageOpacity: parseFloat(e.target.value),
-                                })
-                              }
-                              className="studio-range w-full"
-                            />
-                          </div>
+                          <TouchSlider
+                            label="Opasitas Gambar"
+                            value={config.imageOpacity ?? 1}
+                            min={0.1}
+                            max={1}
+                            step={0.05}
+                            displayValue={`${Math.round((config.imageOpacity ?? 1) * 100)}%`}
+                            onChange={(v) => updateConfig({ imageOpacity: v })}
+                            labelClassName="font-semibold text-slate-700"
+                          />
 
                           {/* Overlay Kontras */}
                           <div className="space-y-2 border-t border-brand-100 pt-2">
@@ -1189,32 +1130,16 @@ export default function App() {
                                 </button>
                               ))}
                             </div>
-                            <div>
-                              <div className="mb-1 flex justify-between text-[11px]">
-                                <span className="font-medium text-slate-600">
-                                  Ketebalan Overlay
-                                </span>
-                                <span className="font-mono text-brand-700">
-                                  {Math.round(
-                                    (config.overlayOpacity ?? 0.25) * 100,
-                                  )}
-                                  %
-                                </span>
-                              </div>
-                              <input
-                                type="range"
-                                min="0"
-                                max="0.85"
-                                step="0.05"
-                                value={config.overlayOpacity ?? 0.25}
-                                onChange={(e) =>
-                                  updateConfig({
-                                    overlayOpacity: parseFloat(e.target.value),
-                                  })
-                                }
-                                className="studio-range w-full"
-                              />
-                            </div>
+                            <TouchSlider
+                              label="Ketebalan Overlay"
+                              value={config.overlayOpacity ?? 0.25}
+                              min={0}
+                              max={0.85}
+                              step={0.05}
+                              displayValue={`${Math.round((config.overlayOpacity ?? 0.25) * 100)}%`}
+                              onChange={(v) => updateConfig({ overlayOpacity: v })}
+                              labelClassName="font-medium text-slate-600"
+                            />
                             <label className="flex cursor-pointer items-center justify-between pt-0.5">
                               <span className="text-[11px] font-medium text-slate-700">
                                 Bayangan teks halus (Text Shadow)
@@ -1324,7 +1249,7 @@ export default function App() {
                             updateConfig({ stickerText: e.target.value })
                           }
                           placeholder="Teks stiker kustom..."
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-brand-600"
+                          className="min-h-[44px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-semibold text-slate-700 outline-none focus:border-brand-600 lg:min-h-[36px] lg:px-2.5 lg:py-1.5 lg:text-xs"
                         />
                       </div>
                     )}
@@ -1368,7 +1293,7 @@ export default function App() {
                       value={config.title}
                       onChange={(e) => updateConfig({ title: e.target.value })}
                       placeholder="Selamat Hari Raya Idul Fitri"
-                      className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15"
+                      className="min-h-[44px] w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 lg:text-sm"
                     />
                   </div>
 
@@ -1383,7 +1308,7 @@ export default function App() {
                         updateConfig({ subtitle: e.target.value })
                       }
                       placeholder="Mohon Maaf Lahir dan Batin"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15"
+                      className="min-h-[44px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 lg:min-h-[38px] lg:text-sm"
                     />
                   </div>
 
@@ -1398,7 +1323,7 @@ export default function App() {
                         updateConfig({ fromText: e.target.value })
                       }
                       placeholder="Misal: Keluarga Besar Budi"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15"
+                      className="min-h-[44px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 lg:min-h-[38px] lg:text-sm"
                     />
                   </div>
 
@@ -1414,7 +1339,7 @@ export default function App() {
                       value={config.toText}
                       onChange={(e) => updateConfig({ toText: e.target.value })}
                       placeholder="Kosongkan jika ingin ditulis tangan"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15"
+                      className="min-h-[44px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 lg:min-h-[38px] lg:text-sm"
                     />
                   </div>
                 </section>
@@ -1451,49 +1376,27 @@ export default function App() {
                 </section>
 
                 {/* Slider Ukuran Teks */}
-                <section className="space-y-3 border-t border-slate-200 pt-4">
-                  <div>
-                    <div className="mb-1 flex justify-between text-xs">
-                      <span className="font-semibold text-slate-700">
-                        Ukuran Judul Utama
-                      </span>
-                      <span className="font-mono font-semibold text-brand-700">
-                        {Math.round(config.titleScale * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0.7"
-                      max="1.4"
-                      step="0.05"
-                      value={config.titleScale}
-                      onChange={(e) =>
-                        updateConfig({ titleScale: parseFloat(e.target.value) })
-                      }
-                      className="studio-range w-full"
-                    />
-                  </div>
-                  <div>
-                    <div className="mb-1 flex justify-between text-xs">
-                      <span className="font-semibold text-slate-700">
-                        Ukuran Sub-teks & Nama
-                      </span>
-                      <span className="font-mono font-semibold text-brand-700">
-                        {Math.round(config.bodyScale * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0.75"
-                      max="1.35"
-                      step="0.05"
-                      value={config.bodyScale}
-                      onChange={(e) =>
-                        updateConfig({ bodyScale: parseFloat(e.target.value) })
-                      }
-                      className="studio-range w-full"
-                    />
-                  </div>
+                <section className="space-y-4 border-t border-slate-200 pt-4">
+                  <TouchSlider
+                    label="Ukuran Judul Utama"
+                    value={config.titleScale}
+                    min={0.7}
+                    max={1.4}
+                    step={0.05}
+                    displayValue={`${Math.round(config.titleScale * 100)}%`}
+                    onChange={(v) => updateConfig({ titleScale: v })}
+                    labelClassName="font-semibold text-slate-700"
+                  />
+                  <TouchSlider
+                    label="Ukuran Sub-teks & Nama"
+                    value={config.bodyScale}
+                    min={0.75}
+                    max={1.35}
+                    step={0.05}
+                    displayValue={`${Math.round(config.bodyScale * 100)}%`}
+                    onChange={(v) => updateConfig({ bodyScale: v })}
+                    labelClassName="font-semibold text-slate-700"
+                  />
                 </section>
               </div>
             )}
